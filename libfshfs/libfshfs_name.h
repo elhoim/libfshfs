@@ -86,21 +86,6 @@ LIBFSHFS_EXTERN_VARIABLE \
 uint32_t libfshfs_name_case_folding_mappings_0x0000ff20[ 32 ];
 
 LIBFSHFS_EXTERN_VARIABLE \
-uint32_t libfshfs_name_case_folding_mappings_0x00010400[ 40 ];
-
-LIBFSHFS_EXTERN_VARIABLE \
-uint32_t libfshfs_name_case_folding_mappings_0x000104b0[ 40 ];
-
-LIBFSHFS_EXTERN_VARIABLE \
-uint32_t libfshfs_name_case_folding_mappings_0x00010c80[ 56 ];
-
-LIBFSHFS_EXTERN_VARIABLE \
-uint32_t libfshfs_name_case_folding_mappings_0x000118a0[ 32 ];
-
-LIBFSHFS_EXTERN_VARIABLE \
-uint32_t libfshfs_name_case_folding_mappings_0x0001e900[ 40 ];
-
-LIBFSHFS_EXTERN_VARIABLE \
 libfshfs_name_decomposition_mapping_t libfshfs_name_decomposition_mappings_0x000000c0[ 192 ];
 
 LIBFSHFS_EXTERN_VARIABLE \
@@ -151,6 +136,9 @@ libfshfs_name_decomposition_mapping_t libfshfs_name_decomposition_mappings_0x000
 LIBFSHFS_EXTERN_VARIABLE \
 libfshfs_name_decomposition_mapping_t libfshfs_name_decomposition_mappings_0x00011348[ 8 ];
 
+/* Changes a Unicode character into the case folded character
+ * HFS+ does not fold the case of characters of U+10000 and larger, which are stored as surrogates
+ */
 #define libfshfs_name_get_case_folding_mapping( unicode_character ) \
 	if( ( unicode_character >= 0x00000040UL ) \
 	 && ( unicode_character <= 0x0000024fUL ) ) \
@@ -216,31 +204,50 @@ libfshfs_name_decomposition_mapping_t libfshfs_name_decomposition_mappings_0x000
 	      && ( unicode_character <= 0x0000ff3fUL ) ) \
 	{ \
 		unicode_character = libfshfs_name_case_folding_mappings_0x0000ff20[ unicode_character - 0x0000ff20UL ]; \
-	} \
-	else if( ( unicode_character >= 0x00010400UL ) \
-	      && ( unicode_character <= 0x00010427UL ) ) \
+	}
+
+/* Changes a Unicode character into a value that has the sort order of HFS+ names
+ * The names are sorted by UTF-16 unit, hence characters of U+10000 and larger, which
+ * are stored as surrogates, are sorted before U+E000 up to U+FFFF
+ * U+0 is sorted the same as U+FFFF if case folding is used
+ */
+#define libfshfs_name_get_sort_value( unicode_character, use_case_folding ) \
+	if( ( unicode_character == 0x00000000UL ) \
+	 && ( use_case_folding != 0 ) ) \
 	{ \
-		unicode_character = libfshfs_name_case_folding_mappings_0x00010400[ unicode_character - 0x00010400UL ]; \
+		unicode_character = 0x0011ffffUL; \
 	} \
-	else if( ( unicode_character >= 0x000104b0UL ) \
-	      && ( unicode_character <= 0x000104d7UL ) ) \
+	else if( ( unicode_character >= 0x0000e000UL ) \
+	      && ( unicode_character <= 0x0000ffffUL ) ) \
 	{ \
-		unicode_character = libfshfs_name_case_folding_mappings_0x000104b0[ unicode_character - 0x000104b0UL ]; \
-	} \
-	else if( ( unicode_character >= 0x00010c80UL ) \
-	      && ( unicode_character <= 0x00010cb7UL ) ) \
+		unicode_character += 0x00110000UL; \
+	}
+
+/* Determines if HFS+ ignores a Unicode character when it compares names with case folding
+ */
+#define libfshfs_name_is_ignored_character( unicode_character ) \
+	( ( ( unicode_character >= 0x0000200cUL ) \
+	  && ( unicode_character <= 0x0000200fUL ) ) \
+	 || ( ( unicode_character >= 0x0000202aUL ) \
+	  && ( unicode_character <= 0x0000202eUL ) ) \
+	 || ( ( unicode_character >= 0x0000206aUL ) \
+	  && ( unicode_character <= 0x0000206fUL ) ) \
+	 || ( unicode_character == 0x0000feffUL ) )
+
+/* Moves the index of an UTF-16 big-endian encoded name to the next character that is not ignored
+ */
+#define libfshfs_name_skip_ignored_characters( name, name_size, name_index, unicode_character ) \
+	while( ( name_index + 1 ) < name_size ) \
 	{ \
-		unicode_character = libfshfs_name_case_folding_mappings_0x00010c80[ unicode_character - 0x00010c80UL ]; \
-	} \
-	else if( ( unicode_character >= 0x000118a0UL ) \
-	      && ( unicode_character <= 0x000118bfUL ) ) \
-	{ \
-		unicode_character = libfshfs_name_case_folding_mappings_0x000118a0[ unicode_character - 0x000118a0UL ]; \
-	} \
-	else if( ( unicode_character >= 0x0001e900UL ) \
-	      && ( unicode_character <= 0x0001e927UL ) ) \
-	{ \
-		unicode_character = libfshfs_name_case_folding_mappings_0x0001e900[ unicode_character - 0x0001e900UL ]; \
+		byte_stream_copy_to_uint16_big_endian( \
+		 &( name[ name_index ] ), \
+		 unicode_character ); \
+\
+		if( !libfshfs_name_is_ignored_character( unicode_character ) ) \
+		{ \
+			break; \
+		} \
+		name_index += 2; \
 	}
 
 #define libfshfs_name_get_decomposition_mapping( unicode_character, nfd_mapping, single_nfd_mapping ) \
