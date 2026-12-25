@@ -39,6 +39,10 @@ struct libfshfs_btree_node_cache
 	/* One MRU cache for each level of the B-tree
 	 */
 	libfcache_cache_t *caches[ 9 ];
+
+	/* The number of sub nodes that were read since the start of the search
+	 */
+	uint32_t number_of_sub_nodes_read;
 };
 
 int libfshfs_btree_node_cache_initialize(

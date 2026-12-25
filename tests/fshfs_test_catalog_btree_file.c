@@ -5831,6 +5831,345 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the catalog B-tree traversal functions with branch nodes that contain
+ * multiple records that refer to the same sub node
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_catalog_btree_file_traversal_same_sub_node(
+     void )
+{
+	uint8_t btree_data[ 5120 ];
+	uint16_t utf16_path[ 3 ]                    = { '/', '0', 0 };
+
+	libbfio_handle_t *file_io_handle            = NULL;
+	libcdata_array_t *directory_entries         = NULL;
+	libcerror_error_t *error                    = NULL;
+	libfshfs_btree_file_t *btree_file           = NULL;
+	libfshfs_btree_node_cache_t *node_cache     = NULL;
+	libfshfs_directory_entry_t *directory_entry = NULL;
+	libfshfs_extent_t *extent                   = NULL;
+	libfshfs_io_handle_t *io_handle             = NULL;
+	uint8_t *node                               = NULL;
+	uint16_t record_index                       = 0;
+	uint16_t record_offset                      = 0;
+	int entry_index                             = 0;
+	int node_index                              = 0;
+	int result                                  = 0;
+
+	/* Initialize test
+	 */
+	result = fshfs_test_catalog_btree_build_image(
+	          btree_data,
+	          5120 );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Change node 1 to 4 records that refer to node 2 and node 2 to 4 records that refer to node 3
+	 */
+	for( node_index = 1;
+	     node_index <= 2;
+	     node_index++ )
+	{
+		node       = &( btree_data[ node_index * 1024 ] );
+		node[ 11 ] = 4;
+
+		for( record_index = 0;
+		     record_index < 4;
+		     record_index++ )
+		{
+			record_offset = 14 + ( record_index * 14 );
+
+			fshfs_test_catalog_btree_set_offset( node, record_index, record_offset );
+
+			node[ record_offset + 1 ]  = 8;
+			node[ record_offset + 2 ]  = 0;
+			node[ record_offset + 3 ]  = 0;
+			node[ record_offset + 4 ]  = 0;
+			node[ record_offset + 5 ]  = 2;
+			node[ record_offset + 6 ]  = 0;
+			node[ record_offset + 7 ]  = 1;
+			node[ record_offset + 8 ]  = 0;
+			node[ record_offset + 9 ]  = 'A';
+			node[ record_offset + 10 ] = 0;
+			node[ record_offset + 11 ] = 0;
+			node[ record_offset + 12 ] = 0;
+			node[ record_offset + 13 ] = (uint8_t) ( node_index + 1 );
+		}
+		fshfs_test_catalog_btree_set_offset( node, 4, 14 + ( 4 * 14 ) );
+	}
+	result = fshfs_test_open_file_io_handle(
+	          &file_io_handle,
+	          btree_data,
+	          5120,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	io_handle->file_system_type = LIBFSHFS_FILE_SYSTEM_TYPE_HFS_PLUS;
+	io_handle->block_size       = 1024;
+
+	result = libfshfs_btree_file_initialize(
+	          &btree_file,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	btree_file->size = 5120;
+
+	result = libfshfs_extent_initialize(
+	          &extent,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	extent->block_number     = 0;
+	extent->number_of_blocks = 5;
+
+	result = libcdata_array_append_entry(
+	          btree_file->extents,
+	          &entry_index,
+	          (intptr_t *) extent,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	extent = NULL;
+
+	result = libfshfs_btree_file_read_file_io_handle(
+	          btree_file,
+	          io_handle,
+	          file_io_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_btree_node_cache_initialize(
+	          &node_cache,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libcdata_array_initialize(
+	          &directory_entries,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test that the search for a name that does not exist stops
+	 */
+	result = libfshfs_catalog_btree_file_get_directory_entry_by_utf8_path(
+	          btree_file,
+	          io_handle,
+	          file_io_handle,
+	          node_cache,
+	          (uint8_t *) "/0",
+	          2,
+	          0,
+	          &directory_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "directory_entry",
+	 directory_entry );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_catalog_btree_file_get_directory_entry_by_utf16_path(
+	          btree_file,
+	          io_handle,
+	          file_io_handle,
+	          node_cache,
+	          utf16_path,
+	          2,
+	          0,
+	          &directory_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "directory_entry",
+	 directory_entry );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test that retrieving the directory entries stops
+	 */
+	result = libfshfs_catalog_btree_file_get_directory_entries(
+	          btree_file,
+	          io_handle,
+	          file_io_handle,
+	          node_cache,
+	          2,
+	          directory_entries,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libcdata_array_free(
+	          &directory_entries,
+	          (int (*)(intptr_t **, libcerror_error_t **)) &libfshfs_directory_entry_free,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_btree_node_cache_free(
+	          &node_cache,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_btree_file_free(
+	          &btree_file,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = fshfs_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( directory_entry != NULL )
+	{
+		libfshfs_directory_entry_free(
+		 &directory_entry,
+		 NULL );
+	}
+	if( directory_entries != NULL )
+	{
+		libcdata_array_free(
+		 &directory_entries,
+		 (int (*)(intptr_t **, libcerror_error_t **)) &libfshfs_directory_entry_free,
+		 NULL );
+	}
+	if( node_cache != NULL )
+	{
+		libfshfs_btree_node_cache_free(
+		 &node_cache,
+		 NULL );
+	}
+	if( extent != NULL )
+	{
+		libfshfs_extent_free(
+		 &extent,
+		 NULL );
+	}
+	if( btree_file != NULL )
+	{
+		libfshfs_btree_file_free(
+		 &btree_file,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libfshfs_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
 /* The main program
@@ -5877,6 +6216,10 @@ int main(
 	FSHFS_TEST_RUN(
 	 "libfshfs_catalog_btree_file_traversal",
 	 fshfs_test_catalog_btree_file_traversal );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_catalog_btree_file_traversal_same_sub_node",
+	 fshfs_test_catalog_btree_file_traversal_same_sub_node );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
