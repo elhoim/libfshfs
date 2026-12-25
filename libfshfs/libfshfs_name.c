@@ -5976,6 +5976,12 @@ int libfshfs_name_compare_with_utf8_string(
 			}
 			if( name_index >= name_size )
 			{
+				/* Check if the string has remaining decomposed characters
+				 */
+				if( ( nfd_character_index + 1 ) < utf8_nfd_mapping->number_of_characters )
+				{
+					return( LIBUNA_COMPARE_LESS );
+				}
 				break;
 			}
 		}
@@ -6470,6 +6476,12 @@ int libfshfs_name_compare_with_utf16_string(
 			}
 			if( name_index >= name_size )
 			{
+				/* Check if the string has remaining decomposed characters
+				 */
+				if( ( nfd_character_index + 1 ) < utf16_nfd_mapping->number_of_characters )
+				{
+					return( LIBUNA_COMPARE_LESS );
+				}
 				break;
 			}
 		}
