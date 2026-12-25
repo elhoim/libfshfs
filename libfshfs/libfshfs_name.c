@@ -5475,19 +5475,15 @@ int libfshfs_name_compare(
 			libfshfs_name_get_case_folding_mapping(
 			 second_name_unicode_character );
 		}
-		/* U+0 is sorted after all other characters if HFS+ case folding is used
-		 */
-		if( ( use_case_folding != 0 )
-		 && ( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN ) )
+		if( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
 		{
-			if( first_name_unicode_character == 0 )
-			{
-				first_name_unicode_character = 0x0000ffffUL;
-			}
-			if( second_name_unicode_character == 0 )
-			{
-				second_name_unicode_character = 0x0000ffffUL;
-			}
+			libfshfs_name_get_sort_value(
+			 first_name_unicode_character,
+			 use_case_folding );
+
+			libfshfs_name_get_sort_value(
+			 second_name_unicode_character,
+			 use_case_folding );
 		}
 		if( first_name_unicode_character < second_name_unicode_character )
 		{
@@ -5980,19 +5976,15 @@ int libfshfs_name_compare_with_utf8_string(
 				libfshfs_name_get_case_folding_mapping(
 				 utf8_unicode_character );
 			}
-			/* U+0 is sorted after all other characters if HFS+ case folding is used
-			 */
-			if( ( use_case_folding != 0 )
-			 && ( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN ) )
+			if( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
 			{
-				if( name_unicode_character == 0 )
-				{
-					name_unicode_character = 0x0000ffffUL;
-				}
-				if( utf8_unicode_character == 0 )
-				{
-					utf8_unicode_character = 0x0000ffffUL;
-				}
+				libfshfs_name_get_sort_value(
+				 name_unicode_character,
+				 use_case_folding );
+
+				libfshfs_name_get_sort_value(
+				 utf8_unicode_character,
+				 use_case_folding );
 			}
 			if( name_unicode_character < utf8_unicode_character )
 			{
@@ -6488,19 +6480,15 @@ int libfshfs_name_compare_with_utf16_string(
 				libfshfs_name_get_case_folding_mapping(
 				 utf16_unicode_character );
 			}
-			/* U+0 is sorted after all other characters if HFS+ case folding is used
-			 */
-			if( ( use_case_folding != 0 )
-			 && ( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN ) )
+			if( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
 			{
-				if( name_unicode_character == 0 )
-				{
-					name_unicode_character = 0x0000ffffUL;
-				}
-				if( utf16_unicode_character == 0 )
-				{
-					utf16_unicode_character = 0x0000ffffUL;
-				}
+				libfshfs_name_get_sort_value(
+				 name_unicode_character,
+				 use_case_folding );
+
+				libfshfs_name_get_sort_value(
+				 utf16_unicode_character,
+				 use_case_folding );
 			}
 			if( name_unicode_character < utf16_unicode_character )
 			{

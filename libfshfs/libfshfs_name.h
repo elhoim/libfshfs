@@ -243,6 +243,23 @@ libfshfs_name_decomposition_mapping_t libfshfs_name_decomposition_mappings_0x000
 		unicode_character = libfshfs_name_case_folding_mappings_0x0001e900[ unicode_character - 0x0001e900UL ]; \
 	}
 
+/* Changes a Unicode character into a value that has the sort order of HFS+ names
+ * The names are sorted by UTF-16 unit, hence characters of U+10000 and larger, which
+ * are stored as surrogates, are sorted before U+E000 up to U+FFFF
+ * U+0 is sorted the same as U+FFFF if case folding is used
+ */
+#define libfshfs_name_get_sort_value( unicode_character, use_case_folding ) \
+	if( ( unicode_character == 0x00000000UL ) \
+	 && ( use_case_folding != 0 ) ) \
+	{ \
+		unicode_character = 0x0011ffffUL; \
+	} \
+	else if( ( unicode_character >= 0x0000e000UL ) \
+	      && ( unicode_character <= 0x0000ffffUL ) ) \
+	{ \
+		unicode_character += 0x00110000UL; \
+	}
+
 #define libfshfs_name_get_decomposition_mapping( unicode_character, nfd_mapping, single_nfd_mapping ) \
 	if( ( unicode_character >= 0x000000c0UL ) \
 	 && ( unicode_character <= 0x0000017fUL ) ) \
