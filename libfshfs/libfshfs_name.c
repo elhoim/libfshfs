@@ -5912,6 +5912,12 @@ int libfshfs_name_compare_with_utf8_string(
 		     nfd_character_index < utf8_nfd_mapping->number_of_characters;
 		     nfd_character_index++ )
 		{
+			/* The name ends before the decomposition of the character
+			 */
+			if( name_index >= name_size )
+			{
+				return( LIBUNA_COMPARE_LESS );
+			}
 			if( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
 			{
 				if( libuna_unicode_character_copy_from_utf16_stream(
@@ -5993,10 +5999,6 @@ int libfshfs_name_compare_with_utf8_string(
 			else if( name_unicode_character > utf8_unicode_character )
 			{
 				return( LIBUNA_COMPARE_GREATER );
-			}
-			if( name_index >= name_size )
-			{
-				break;
 			}
 		}
 	}
@@ -6416,6 +6418,12 @@ int libfshfs_name_compare_with_utf16_string(
 		     nfd_character_index < utf16_nfd_mapping->number_of_characters;
 		     nfd_character_index++ )
 		{
+			/* The name ends before the decomposition of the character
+			 */
+			if( name_index >= name_size )
+			{
+				return( LIBUNA_COMPARE_LESS );
+			}
 			if( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
 			{
 				if( libuna_unicode_character_copy_from_utf16_stream(
@@ -6497,10 +6505,6 @@ int libfshfs_name_compare_with_utf16_string(
 			else if( name_unicode_character > utf16_unicode_character )
 			{
 				return( LIBUNA_COMPARE_GREATER );
-			}
-			if( name_index >= name_size )
-			{
-				break;
 			}
 		}
 	}
