@@ -572,6 +572,8 @@ fshfs_test_file_record_LDADD = \
 
 fshfs_test_file_system_SOURCES = \
 	fshfs_test_file_system.c \
+	fshfs_test_functions.c fshfs_test_functions.h \
+	fshfs_test_libbfio.h \
 	fshfs_test_libcerror.h \
 	fshfs_test_libfshfs.h \
 	fshfs_test_macros.h \
@@ -579,6 +581,14 @@ fshfs_test_file_system_SOURCES = \
 	fshfs_test_unused.h
 
 fshfs_test_file_system_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libfshfs/libfshfs.la \
 	@LIBCERROR_LIBADD@
 

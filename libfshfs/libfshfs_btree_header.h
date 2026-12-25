@@ -50,6 +50,10 @@ struct libfshfs_btree_header
 	/* The last leaf node number
 	 */
 	uint32_t last_leaf_node_number;
+
+	/* The key compare type
+	 */
+	uint8_t key_compare_type;
 };
 
 int libfshfs_btree_header_initialize(

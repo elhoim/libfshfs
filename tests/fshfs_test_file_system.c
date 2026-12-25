@@ -21,12 +21,15 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
 #include <stdlib.h>
 #endif
 
+#include "fshfs_test_functions.h"
+#include "fshfs_test_libbfio.h"
 #include "fshfs_test_libcerror.h"
 #include "fshfs_test_libfshfs.h"
 #include "fshfs_test_macros.h"
@@ -1153,6 +1156,186 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libfshfs_file_system_read_catalog_file function
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_file_system_read_catalog_file(
+     uint8_t file_system_type,
+     uint8_t key_compare_type,
+     uint8_t expected_use_case_folding )
+{
+	uint8_t data[ 1024 ];
+
+	libbfio_handle_t *file_io_handle            = NULL;
+	libcerror_error_t *error                    = NULL;
+	libfshfs_file_system_t *file_system         = NULL;
+	libfshfs_fork_descriptor_t *fork_descriptor = NULL;
+	libfshfs_io_handle_t *io_handle             = NULL;
+	void *memset_result                         = NULL;
+	int result                                  = 0;
+
+	/* Initialize test
+	 */
+	memset_result = memory_set(
+	                 data,
+	                 0,
+	                 1024 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	/* The B-tree header node in block 1: node type, number of records, node size and key compare type
+	 */
+	data[ 512 + 8 ]  = 0x01;
+	data[ 512 + 11 ] = 3;
+	data[ 512 + 32 ] = 0x02;
+	data[ 512 + 51 ] = key_compare_type;
+
+	result = libfshfs_file_system_initialize(
+	          &file_system,
+	          ( file_system_type == LIBFSHFS_FILE_SYSTEM_TYPE_HFS_PLUS ),
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	io_handle->file_system_type = file_system_type;
+	io_handle->block_size       = 512;
+
+	result = libfshfs_fork_descriptor_initialize(
+	          &fork_descriptor,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	fork_descriptor->size                        = 512;
+	fork_descriptor->number_of_blocks            = 1;
+	fork_descriptor->extents[ 0 ][ 0 ]           = 1;
+	fork_descriptor->extents[ 0 ][ 1 ]           = 1;
+	fork_descriptor->number_of_blocks_in_extents = 1;
+
+	result = fshfs_test_open_file_io_handle(
+	          &file_io_handle,
+	          data,
+	          1024,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test regular cases
+	 */
+	result = libfshfs_file_system_read_catalog_file(
+	          file_system,
+	          io_handle,
+	          file_io_handle,
+	          fork_descriptor,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "file_system->use_case_folding",
+	 (int) file_system->use_case_folding,
+	 (int) expected_use_case_folding );
+
+	/* Clean up
+	 */
+	result = fshfs_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = libfshfs_fork_descriptor_free(
+	          &fork_descriptor,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_file_system_free(
+	          &file_system,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( fork_descriptor != NULL )
+	{
+		libfshfs_fork_descriptor_free(
+		 &fork_descriptor,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libfshfs_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	if( file_system != NULL )
+	{
+		libfshfs_file_system_free(
+		 &file_system,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
 /* The main program
@@ -1183,6 +1366,27 @@ int main(
 	FSHFS_TEST_RUN(
 	 "libfshfs_file_system_functions",
 	 fshfs_test_file_system_functions );
+
+	FSHFS_TEST_RUN_WITH_ARGS(
+	 "libfshfs_file_system_read_catalog_file",
+	 fshfs_test_file_system_read_catalog_file,
+	 LIBFSHFS_FILE_SYSTEM_TYPE_HFSX,
+	 0xcf,
+	 1 );
+
+	FSHFS_TEST_RUN_WITH_ARGS(
+	 "libfshfs_file_system_read_catalog_file",
+	 fshfs_test_file_system_read_catalog_file,
+	 LIBFSHFS_FILE_SYSTEM_TYPE_HFSX,
+	 0xbc,
+	 0 );
+
+	FSHFS_TEST_RUN_WITH_ARGS(
+	 "libfshfs_file_system_read_catalog_file",
+	 fshfs_test_file_system_read_catalog_file,
+	 LIBFSHFS_FILE_SYSTEM_TYPE_HFS_PLUS,
+	 0x00,
+	 1 );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 

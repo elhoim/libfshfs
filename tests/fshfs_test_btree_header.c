@@ -325,6 +325,11 @@ int fshfs_test_btree_header_read_data(
 	 "error",
 	 error );
 
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "btree_header->key_compare_type",
+	 (int) btree_header->key_compare_type,
+	 0xcf );
+
 	/* Test error cases
 	 */
 	result = libfshfs_btree_header_read_data(
