@@ -60,7 +60,16 @@ int fshfs_test_name_case_folding_mappings(
 		libfshfs_name_get_case_folding_mapping(
 		 unicode_character );
 
-		if( unicode_character != mapping->character )
+		/* HFS+ does not fold the case of characters of U+10000 and larger
+		 */
+		if( mapping->unicode_character >= 0x00010000UL )
+		{
+			if( unicode_character != mapping->unicode_character )
+			{
+				goto on_error;
+			}
+		}
+		else if( unicode_character != mapping->character )
 		{
 			goto on_error;
 		}
@@ -502,6 +511,10 @@ int fshfs_test_name_compare_with_utf8_string(
 	uint8_t name_utf16_stream_ignored[ 8 ] = { 0xfe, 0xff, 0, 'a', 0x20, 0x0d, 0, 'b' };
 	uint8_t name_utf16_stream_ac[ 4 ]      = { 0, 'a', 0, 'c' };
 	uint8_t name_utf16_stream_e5_200d[ 6 ] = { 0, 'a', 0x20, 0x0d, 0x03, 0x0a };
+	uint8_t utf8_string_10428[ 4 ]         = { 0xf0, 0x90, 0x90, 0xa8 };
+	uint8_t utf8_string_10400[ 4 ]         = { 0xf0, 0x90, 0x90, 0x80 };
+	uint8_t name_utf16_stream_10400[ 4 ]   = { 0xd8, 0x01, 0xdc, 0 };
+	uint8_t name_utf16_stream_10428[ 4 ]   = { 0xd8, 0x01, 0xdc, 0x28 };
 	libcerror_error_t *error               = NULL;
 	int result                             = 0;
 
@@ -1073,6 +1086,62 @@ int fshfs_test_name_compare_with_utf8_string(
 	 "error",
 	 error );
 
+	/* Test characters of U+10000 and larger, which are not case folded
+	 */
+	result = libfshfs_name_compare_with_utf8_string(
+	          name_utf16_stream_10400,
+	          4,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf8_string_10428,
+	          4,
+	          1,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_LESS );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfshfs_name_compare_with_utf8_string(
+	          name_utf16_stream_10428,
+	          4,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf8_string_10400,
+	          4,
+	          1,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_GREATER );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfshfs_name_compare_with_utf8_string(
+	          name_utf16_stream_10400,
+	          4,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf8_string_10400,
+	          4,
+	          1,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_EQUAL );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	/* Test error cases
 	 */
 	result = libfshfs_name_compare_with_utf8_string(
@@ -1513,6 +1582,10 @@ int fshfs_test_name_compare_with_utf16_string(
 	uint8_t name_utf16_stream_ignored[ 8 ] = { 0xfe, 0xff, 0, 'a', 0x20, 0x0d, 0, 'b' };
 	uint8_t name_utf16_stream_ac[ 4 ]      = { 0, 'a', 0, 'c' };
 	uint8_t name_utf16_stream_e5_200d[ 6 ] = { 0, 'a', 0x20, 0x0d, 0x03, 0x0a };
+	uint16_t utf16_string_10428[ 2 ]       = { 0xd801, 0xdc28 };
+	uint16_t utf16_string_10400[ 2 ]       = { 0xd801, 0xdc00 };
+	uint8_t name_utf16_stream_10400[ 4 ]   = { 0xd8, 0x01, 0xdc, 0 };
+	uint8_t name_utf16_stream_10428[ 4 ]   = { 0xd8, 0x01, 0xdc, 0x28 };
 	libcerror_error_t *error               = NULL;
 	int result                             = 0;
 
@@ -2072,6 +2145,62 @@ int fshfs_test_name_compare_with_utf16_string(
 	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
 	          utf16_string_e5,
 	          1,
+	          1,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_EQUAL );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test characters of U+10000 and larger, which are not case folded
+	 */
+	result = libfshfs_name_compare_with_utf16_string(
+	          name_utf16_stream_10400,
+	          4,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf16_string_10428,
+	          2,
+	          1,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_LESS );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfshfs_name_compare_with_utf16_string(
+	          name_utf16_stream_10428,
+	          4,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf16_string_10400,
+	          2,
+	          1,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_GREATER );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfshfs_name_compare_with_utf16_string(
+	          name_utf16_stream_10400,
+	          4,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf16_string_10400,
+	          2,
 	          1,
 	          &error );
 
@@ -2717,6 +2846,8 @@ int fshfs_test_name_compare(
 	uint8_t utf16be_a[ 2 ]     = { 0, 'a' };
 	uint8_t utf16be_feff[ 8 ]  = { 0xfe, 0xff, 0, 'a', 0x20, 0x0d, 0, 'b' };
 	uint8_t utf16be_ac[ 4 ]    = { 0, 'a', 0, 'c' };
+	uint8_t utf16be_10400[ 4 ] = { 0xd8, 0x01, 0xdc, 0 };
+	uint8_t utf16be_10428[ 4 ] = { 0xd8, 0x01, 0xdc, 0x28 };
 
 	libcerror_error_t *error   = NULL;
 	int result                 = 0;
@@ -3126,6 +3257,44 @@ int fshfs_test_name_compare(
 	          4,
 	          utf16be_feff,
 	          8,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          1,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_GREATER );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test characters of U+10000 and larger, which are not case folded
+	 */
+	result = libfshfs_name_compare(
+	          utf16be_10400,
+	          4,
+	          utf16be_10428,
+	          4,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          1,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_LESS );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfshfs_name_compare(
+	          utf16be_10428,
+	          4,
+	          utf16be_10400,
+	          4,
 	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
 	          1,
 	          &error );

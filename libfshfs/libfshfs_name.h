@@ -86,21 +86,6 @@ LIBFSHFS_EXTERN_VARIABLE \
 uint32_t libfshfs_name_case_folding_mappings_0x0000ff20[ 32 ];
 
 LIBFSHFS_EXTERN_VARIABLE \
-uint32_t libfshfs_name_case_folding_mappings_0x00010400[ 40 ];
-
-LIBFSHFS_EXTERN_VARIABLE \
-uint32_t libfshfs_name_case_folding_mappings_0x000104b0[ 40 ];
-
-LIBFSHFS_EXTERN_VARIABLE \
-uint32_t libfshfs_name_case_folding_mappings_0x00010c80[ 56 ];
-
-LIBFSHFS_EXTERN_VARIABLE \
-uint32_t libfshfs_name_case_folding_mappings_0x000118a0[ 32 ];
-
-LIBFSHFS_EXTERN_VARIABLE \
-uint32_t libfshfs_name_case_folding_mappings_0x0001e900[ 40 ];
-
-LIBFSHFS_EXTERN_VARIABLE \
 libfshfs_name_decomposition_mapping_t libfshfs_name_decomposition_mappings_0x000000c0[ 192 ];
 
 LIBFSHFS_EXTERN_VARIABLE \
@@ -151,6 +136,9 @@ libfshfs_name_decomposition_mapping_t libfshfs_name_decomposition_mappings_0x000
 LIBFSHFS_EXTERN_VARIABLE \
 libfshfs_name_decomposition_mapping_t libfshfs_name_decomposition_mappings_0x00011348[ 8 ];
 
+/* Changes a Unicode character into the case folded character
+ * HFS+ does not fold the case of characters of U+10000 and larger, which are stored as surrogates
+ */
 #define libfshfs_name_get_case_folding_mapping( unicode_character ) \
 	if( ( unicode_character >= 0x00000040UL ) \
 	 && ( unicode_character <= 0x0000024fUL ) ) \
@@ -216,31 +204,6 @@ libfshfs_name_decomposition_mapping_t libfshfs_name_decomposition_mappings_0x000
 	      && ( unicode_character <= 0x0000ff3fUL ) ) \
 	{ \
 		unicode_character = libfshfs_name_case_folding_mappings_0x0000ff20[ unicode_character - 0x0000ff20UL ]; \
-	} \
-	else if( ( unicode_character >= 0x00010400UL ) \
-	      && ( unicode_character <= 0x00010427UL ) ) \
-	{ \
-		unicode_character = libfshfs_name_case_folding_mappings_0x00010400[ unicode_character - 0x00010400UL ]; \
-	} \
-	else if( ( unicode_character >= 0x000104b0UL ) \
-	      && ( unicode_character <= 0x000104d7UL ) ) \
-	{ \
-		unicode_character = libfshfs_name_case_folding_mappings_0x000104b0[ unicode_character - 0x000104b0UL ]; \
-	} \
-	else if( ( unicode_character >= 0x00010c80UL ) \
-	      && ( unicode_character <= 0x00010cb7UL ) ) \
-	{ \
-		unicode_character = libfshfs_name_case_folding_mappings_0x00010c80[ unicode_character - 0x00010c80UL ]; \
-	} \
-	else if( ( unicode_character >= 0x000118a0UL ) \
-	      && ( unicode_character <= 0x000118bfUL ) ) \
-	{ \
-		unicode_character = libfshfs_name_case_folding_mappings_0x000118a0[ unicode_character - 0x000118a0UL ]; \
-	} \
-	else if( ( unicode_character >= 0x0001e900UL ) \
-	      && ( unicode_character <= 0x0001e927UL ) ) \
-	{ \
-		unicode_character = libfshfs_name_case_folding_mappings_0x0001e900[ unicode_character - 0x0001e900UL ]; \
 	}
 
 /* Changes a Unicode character into a value that has the sort order of HFS+ names
