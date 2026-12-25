@@ -439,6 +439,10 @@ int fshfs_test_name_compare_with_utf8_string(
 	uint8_t name_utf16_stream_less[ 8 ]    = { 0, 'l', 0, 'e', 0, 's', 0, 's' };
 	uint8_t name_utf16_stream_lesser[ 12 ] = { 0, 'l', 0, 'e', 0, 's', 0, 's', 0, 'e', 0, 'r' };
 	uint8_t name_utf16_stream_more[ 8 ]    = { 0, 'm', 0, 'o', 0, 'r', 0, 'e' };
+	uint8_t name_utf16_stream_base[ 8 ]    = { 0, 'c', 0, 'a', 0, 'f', 0, 'e' };
+	uint8_t name_utf16_stream_nfd[ 10 ]    = { 0, 'c', 0, 'a', 0, 'f', 0, 'e', 0x03, 0x01 };
+	uint8_t utf8_string_composed[ 5 ]      = { 'c', 'a', 'f', 0xc3, 0xa9 };
+	uint8_t utf8_string_decomposed[ 6 ]    = { 'c', 'a', 'f', 'e', 0xcc, 0x81 };
 	libcerror_error_t *error               = NULL;
 	int result                             = 0;
 
@@ -547,6 +551,80 @@ int fshfs_test_name_compare_with_utf8_string(
 	 "result",
 	 result,
 	 LIBUNA_COMPARE_GREATER );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test names in different normalization forms
+	 */
+	result = libfshfs_name_compare_with_utf8_string(
+	          name_utf16_stream_base,
+	          8,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf8_string_composed,
+	          5,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_LESS );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfshfs_name_compare_with_utf8_string(
+	          name_utf16_stream_base,
+	          8,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf8_string_decomposed,
+	          6,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_LESS );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfshfs_name_compare_with_utf8_string(
+	          name_utf16_stream_nfd,
+	          10,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf8_string_composed,
+	          5,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_EQUAL );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfshfs_name_compare_with_utf8_string(
+	          name_utf16_stream_nfd,
+	          10,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf8_string_decomposed,
+	          6,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_EQUAL );
 
 	FSHFS_TEST_ASSERT_IS_NULL(
 	 "error",
@@ -971,6 +1049,10 @@ int fshfs_test_name_compare_with_utf16_string(
 	uint8_t name_utf16_stream_less[ 10 ]   = { 0, 'l', 0, 'e', 0, 's', 0, 's' };
 	uint8_t name_utf16_stream_lesser[ 12 ] = { 0, 'l', 0, 'e', 0, 's', 0, 's', 0, 'e', 0, 'r' };
 	uint8_t name_utf16_stream_more[ 10 ]   = { 0, 'm', 0, 'o', 0, 'r', 0, 'e' };
+	uint8_t name_utf16_stream_base[ 8 ]    = { 0, 'c', 0, 'a', 0, 'f', 0, 'e' };
+	uint8_t name_utf16_stream_nfd[ 10 ]    = { 0, 'c', 0, 'a', 0, 'f', 0, 'e', 0x03, 0x01 };
+	uint16_t utf16_string_composed[ 4 ]    = { 'c', 'a', 'f', 0x00e9 };
+	uint16_t utf16_string_decomposed[ 5 ]  = { 'c', 'a', 'f', 'e', 0x0301 };
 	libcerror_error_t *error               = NULL;
 	int result                             = 0;
 
@@ -1079,6 +1161,80 @@ int fshfs_test_name_compare_with_utf16_string(
 	 "result",
 	 result,
 	 LIBUNA_COMPARE_GREATER );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test names in different normalization forms
+	 */
+	result = libfshfs_name_compare_with_utf16_string(
+	          name_utf16_stream_base,
+	          8,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf16_string_composed,
+	          4,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_LESS );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfshfs_name_compare_with_utf16_string(
+	          name_utf16_stream_base,
+	          8,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf16_string_decomposed,
+	          5,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_LESS );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfshfs_name_compare_with_utf16_string(
+	          name_utf16_stream_nfd,
+	          10,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf16_string_composed,
+	          4,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_EQUAL );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfshfs_name_compare_with_utf16_string(
+	          name_utf16_stream_nfd,
+	          10,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf16_string_decomposed,
+	          5,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_EQUAL );
 
 	FSHFS_TEST_ASSERT_IS_NULL(
 	 "error",
