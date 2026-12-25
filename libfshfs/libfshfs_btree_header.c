@@ -217,6 +217,8 @@ int libfshfs_btree_header_read_data(
 	 ( (fshfs_btree_header_record_t *) data )->node_size,
 	 btree_header->node_size );
 
+	btree_header->key_compare_type = ( (fshfs_btree_header_record_t *) data )->key_compare_type;
+
 #if defined( HAVE_DEBUG_OUTPUT )
 	if( libcnotify_verbose != 0 )
 	{
@@ -307,7 +309,7 @@ int libfshfs_btree_header_read_data(
 		libcnotify_printf(
 		 "%s: key compare type\t\t\t: 0x%02" PRIx8 "\n",
 		 function,
-		 ( (fshfs_btree_header_record_t *) data )->key_compare_type );
+		 btree_header->key_compare_type );
 
 		byte_stream_copy_to_uint32_big_endian(
 		 ( (fshfs_btree_header_record_t *) data )->attributes,
