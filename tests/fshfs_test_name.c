@@ -439,6 +439,8 @@ int fshfs_test_name_compare_with_utf8_string(
 	uint8_t name_utf16_stream_less[ 8 ]    = { 0, 'l', 0, 'e', 0, 's', 0, 's' };
 	uint8_t name_utf16_stream_lesser[ 12 ] = { 0, 'l', 0, 'e', 0, 's', 0, 's', 0, 'e', 0, 'r' };
 	uint8_t name_utf16_stream_more[ 8 ]    = { 0, 'm', 0, 'o', 0, 'r', 0, 'e' };
+	uint8_t utf8_string_nul[ 3 ]           = { 0xe2, 0x90, 0x80 };
+	uint8_t name_utf16_stream_nul[ 2 ]     = { 0, 0 };
 	libcerror_error_t *error               = NULL;
 	int result                             = 0;
 
@@ -547,6 +549,80 @@ int fshfs_test_name_compare_with_utf8_string(
 	 "result",
 	 result,
 	 LIBUNA_COMPARE_GREATER );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test the order of U+0, which is stored for U+2400
+	 */
+	result = libfshfs_name_compare_with_utf8_string(
+	          name_utf16_stream_nul,
+	          2,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf8_string_less,
+	          4,
+	          1,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_GREATER );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfshfs_name_compare_with_utf8_string(
+	          name_utf16_stream_less,
+	          8,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf8_string_nul,
+	          3,
+	          1,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_LESS );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfshfs_name_compare_with_utf8_string(
+	          name_utf16_stream_nul,
+	          2,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf8_string_nul,
+	          3,
+	          1,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_EQUAL );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfshfs_name_compare_with_utf8_string(
+	          name_utf16_stream_nul,
+	          2,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf8_string_less,
+	          4,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_LESS );
 
 	FSHFS_TEST_ASSERT_IS_NULL(
 	 "error",
@@ -971,6 +1047,8 @@ int fshfs_test_name_compare_with_utf16_string(
 	uint8_t name_utf16_stream_less[ 10 ]   = { 0, 'l', 0, 'e', 0, 's', 0, 's' };
 	uint8_t name_utf16_stream_lesser[ 12 ] = { 0, 'l', 0, 'e', 0, 's', 0, 's', 0, 'e', 0, 'r' };
 	uint8_t name_utf16_stream_more[ 10 ]   = { 0, 'm', 0, 'o', 0, 'r', 0, 'e' };
+	uint16_t utf16_string_nul[ 1 ]         = { 0x2400 };
+	uint8_t name_utf16_stream_nul[ 2 ]     = { 0, 0 };
 	libcerror_error_t *error               = NULL;
 	int result                             = 0;
 
@@ -1079,6 +1157,80 @@ int fshfs_test_name_compare_with_utf16_string(
 	 "result",
 	 result,
 	 LIBUNA_COMPARE_GREATER );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test the order of U+0, which is stored for U+2400
+	 */
+	result = libfshfs_name_compare_with_utf16_string(
+	          name_utf16_stream_nul,
+	          2,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf16_string_less,
+	          4,
+	          1,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_GREATER );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfshfs_name_compare_with_utf16_string(
+	          name_utf16_stream_less,
+	          8,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf16_string_nul,
+	          1,
+	          1,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_LESS );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfshfs_name_compare_with_utf16_string(
+	          name_utf16_stream_nul,
+	          2,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf16_string_nul,
+	          1,
+	          1,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_EQUAL );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfshfs_name_compare_with_utf16_string(
+	          name_utf16_stream_nul,
+	          2,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf16_string_less,
+	          4,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_LESS );
 
 	FSHFS_TEST_ASSERT_IS_NULL(
 	 "error",
@@ -1572,6 +1724,7 @@ int fshfs_test_name_compare(
 	uint8_t utf16be_ab[ 4 ]  = { 0, 'a', 0, 'b' };
 	uint8_t ascii_abc[ 3 ]   = { 'a', 'b', 'c' };
 	uint8_t ascii_ABC[ 3 ]   = { 'A', 'B', 'C' };
+	uint8_t utf16be_nul[ 2 ] = { 0, 0 };
 
 	libcerror_error_t *error = NULL;
 	int result               = 0;
@@ -1681,6 +1834,62 @@ int fshfs_test_name_compare(
 	 "result",
 	 result,
 	 LIBUNA_COMPARE_EQUAL );
+
+	/* Test the order of U+0, which is stored for U+2400
+	 */
+	result = libfshfs_name_compare(
+	          utf16be_nul,
+	          2,
+	          utf16be_abc,
+	          6,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          1,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_GREATER );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfshfs_name_compare(
+	          utf16be_abc,
+	          6,
+	          utf16be_nul,
+	          2,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          1,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_LESS );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfshfs_name_compare(
+	          utf16be_nul,
+	          2,
+	          utf16be_abc,
+	          6,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_LESS );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	/* Test error cases
 	 */
