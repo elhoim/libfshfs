@@ -58,6 +58,10 @@ struct libfshfs_btree_file
 	/* The node vector
 	 */
 	libfshfs_btree_node_vector_t *node_vector;
+
+	/* The maximum number of nodes that a search can read
+	 */
+	uint32_t maximum_number_of_nodes;
 };
 
 int libfshfs_btree_file_initialize(
