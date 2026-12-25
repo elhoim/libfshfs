@@ -260,6 +260,33 @@ libfshfs_name_decomposition_mapping_t libfshfs_name_decomposition_mappings_0x000
 		unicode_character += 0x00110000UL; \
 	}
 
+/* Determines if HFS+ ignores a Unicode character when it compares names with case folding
+ */
+#define libfshfs_name_is_ignored_character( unicode_character ) \
+	( ( ( unicode_character >= 0x0000200cUL ) \
+	  && ( unicode_character <= 0x0000200fUL ) ) \
+	 || ( ( unicode_character >= 0x0000202aUL ) \
+	  && ( unicode_character <= 0x0000202eUL ) ) \
+	 || ( ( unicode_character >= 0x0000206aUL ) \
+	  && ( unicode_character <= 0x0000206fUL ) ) \
+	 || ( unicode_character == 0x0000feffUL ) )
+
+/* Moves the index of an UTF-16 big-endian encoded name to the next character that is not ignored
+ */
+#define libfshfs_name_skip_ignored_characters( name, name_size, name_index, unicode_character ) \
+	while( ( name_index + 1 ) < name_size ) \
+	{ \
+		byte_stream_copy_to_uint16_big_endian( \
+		 &( name[ name_index ] ), \
+		 unicode_character ); \
+\
+		if( !libfshfs_name_is_ignored_character( unicode_character ) ) \
+		{ \
+			break; \
+		} \
+		name_index += 2; \
+	}
+
 #define libfshfs_name_get_decomposition_mapping( unicode_character, nfd_mapping, single_nfd_mapping ) \
 	if( ( unicode_character >= 0x000000c0UL ) \
 	 && ( unicode_character <= 0x0000017fUL ) ) \

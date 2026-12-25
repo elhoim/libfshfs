@@ -20,6 +20,7 @@
  */
 
 #include <common.h>
+#include <byte_stream.h>
 #include <types.h>
 
 #if defined( HAVE_WCTYPE_H )
@@ -5388,6 +5389,21 @@ int libfshfs_name_compare(
 
 		return( -1 );
 	}
+	if( ( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
+	 && ( use_case_folding != 0 ) )
+	{
+		libfshfs_name_skip_ignored_characters(
+		 first_name,
+		 first_name_size,
+		 first_name_index,
+		 first_name_unicode_character );
+
+		libfshfs_name_skip_ignored_characters(
+		 second_name,
+		 second_name_size,
+		 second_name_index,
+		 second_name_unicode_character );
+	}
 	while( ( first_name_index < first_name_size )
 	    && ( second_name_index < second_name_size ) )
 	{
@@ -5493,12 +5509,27 @@ int libfshfs_name_compare(
 		{
 			return( LIBUNA_COMPARE_GREATER );
 		}
+		if( ( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
+		 && ( use_case_folding != 0 ) )
+		{
+			libfshfs_name_skip_ignored_characters(
+			 first_name,
+			 first_name_size,
+			 first_name_index,
+			 first_name_unicode_character );
+
+			libfshfs_name_skip_ignored_characters(
+			 second_name,
+			 second_name_size,
+			 second_name_index,
+			 second_name_unicode_character );
+		}
 	}
-	if( first_name_size < second_name_size )
+	if( second_name_index < second_name_size )
 	{
 		return( LIBUNA_COMPARE_LESS );
 	}
-	else if( first_name_size > second_name_size )
+	else if( first_name_index < first_name_size )
 	{
 		return( LIBUNA_COMPARE_GREATER );
 	}
@@ -5884,8 +5915,7 @@ int libfshfs_name_compare_with_utf8_string(
 	{
 		utf8_string_length -= 1;
 	}
-	while( ( name_index < name_size )
-	    && ( utf8_string_index < utf8_string_length ) )
+	while( utf8_string_index < utf8_string_length )
 	{
 		if( libuna_unicode_character_copy_from_utf8(
 		     &utf8_unicode_character,
@@ -5903,6 +5933,12 @@ int libfshfs_name_compare_with_utf8_string(
 
 			return( -1 );
 		}
+		if( ( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
+		 && ( use_case_folding != 0 )
+		 && libfshfs_name_is_ignored_character( utf8_unicode_character ) )
+		{
+			continue;
+		}
 		libfshfs_name_get_decomposition_mapping(
 		 utf8_unicode_character,
 		 utf8_nfd_mapping,
@@ -5912,6 +5948,15 @@ int libfshfs_name_compare_with_utf8_string(
 		     nfd_character_index < utf8_nfd_mapping->number_of_characters;
 		     nfd_character_index++ )
 		{
+			if( ( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
+			 && ( use_case_folding != 0 ) )
+			{
+				libfshfs_name_skip_ignored_characters(
+				 name,
+				 name_size,
+				 name_index,
+				 name_unicode_character );
+			}
 			/* The name ends before the decomposition of the character
 			 */
 			if( name_index >= name_size )
@@ -6002,11 +6047,16 @@ int libfshfs_name_compare_with_utf8_string(
 			}
 		}
 	}
-	if( utf8_string_index < utf8_string_length )
+	if( ( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
+	 && ( use_case_folding != 0 ) )
 	{
-		return( LIBUNA_COMPARE_LESS );
+		libfshfs_name_skip_ignored_characters(
+		 name,
+		 name_size,
+		 name_index,
+		 name_unicode_character );
 	}
-	else if( name_index < name_size )
+	if( name_index < name_size )
 	{
 		return( LIBUNA_COMPARE_GREATER );
 	}
@@ -6390,8 +6440,7 @@ int libfshfs_name_compare_with_utf16_string(
 	{
 		utf16_string_length -= 1;
 	}
-	while( ( name_index < name_size )
-	    && ( utf16_string_index < utf16_string_length ) )
+	while( utf16_string_index < utf16_string_length )
 	{
 		if( libuna_unicode_character_copy_from_utf16(
 		     &utf16_unicode_character,
@@ -6409,6 +6458,12 @@ int libfshfs_name_compare_with_utf16_string(
 
 			return( -1 );
 		}
+		if( ( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
+		 && ( use_case_folding != 0 )
+		 && libfshfs_name_is_ignored_character( utf16_unicode_character ) )
+		{
+			continue;
+		}
 		libfshfs_name_get_decomposition_mapping(
 		 utf16_unicode_character,
 		 utf16_nfd_mapping,
@@ -6418,6 +6473,15 @@ int libfshfs_name_compare_with_utf16_string(
 		     nfd_character_index < utf16_nfd_mapping->number_of_characters;
 		     nfd_character_index++ )
 		{
+			if( ( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
+			 && ( use_case_folding != 0 ) )
+			{
+				libfshfs_name_skip_ignored_characters(
+				 name,
+				 name_size,
+				 name_index,
+				 name_unicode_character );
+			}
 			/* The name ends before the decomposition of the character
 			 */
 			if( name_index >= name_size )
@@ -6508,11 +6572,16 @@ int libfshfs_name_compare_with_utf16_string(
 			}
 		}
 	}
-	if( utf16_string_index < utf16_string_length )
+	if( ( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
+	 && ( use_case_folding != 0 ) )
 	{
-		return( LIBUNA_COMPARE_LESS );
+		libfshfs_name_skip_ignored_characters(
+		 name,
+		 name_size,
+		 name_index,
+		 name_unicode_character );
 	}
-	else if( name_index < name_size )
+	if( name_index < name_size )
 	{
 		return( LIBUNA_COMPARE_GREATER );
 	}
@@ -6610,6 +6679,11 @@ int libfshfs_name_calculate_hash(
 
 				return( -1 );
 			}
+		}
+		if( ( use_case_folding != 0 )
+		 && libfshfs_name_is_ignored_character( unicode_character ) )
+		{
+			continue;
 		}
 		/* ':' is stored as '/'
 		 */
@@ -6714,6 +6788,11 @@ int libfshfs_name_calculate_hash_utf8_string(
 		{
 			break;
 		}
+		if( ( use_case_folding != 0 )
+		 && libfshfs_name_is_ignored_character( utf8_unicode_character ) )
+		{
+			continue;
+		}
 		libfshfs_name_get_decomposition_mapping(
 		 utf8_unicode_character,
 		 utf8_nfd_mapping,
@@ -6816,6 +6895,11 @@ int libfshfs_name_calculate_hash_utf16_string(
 		if( utf16_unicode_character == 0 )
 		{
 			break;
+		}
+		if( ( use_case_folding != 0 )
+		 && libfshfs_name_is_ignored_character( utf16_unicode_character ) )
+		{
+			continue;
 		}
 		libfshfs_name_get_decomposition_mapping(
 		 utf16_unicode_character,
