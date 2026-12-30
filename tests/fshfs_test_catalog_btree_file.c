@@ -3870,6 +3870,10 @@ int fshfs_test_catalog_btree_file_traversal(
 	int number_of_entries                         = 0;
 	int result                                    = 0;
 
+#if defined( HAVE_FSHFS_TEST_MEMORY )
+	int test_number                               = 0;
+#endif
+
 	/* Initialize test
 	 */
 	result = fshfs_test_catalog_btree_build_image(
@@ -5714,7 +5718,349 @@ int fshfs_test_catalog_btree_file_traversal(
 	libcerror_error_free(
 	 &error );
 
-	/* Clean up
+#if defined( HAVE_FSHFS_TEST_MEMORY )
+	/* Test malloc failure paths during B-tree traversal
+	 */
+	for( test_number = 0;
+	     test_number < 12;
+	     test_number++ )
+	{
+		fshfs_test_malloc_attempts_before_fail = test_number;
+
+		result = libfshfs_catalog_btree_file_get_directory_entry_by_identifier(
+		          btree_file,
+		          io_handle,
+		          file_io_handle,
+		          node_cache,
+		          16,
+		          0,
+		          &directory_entry,
+		          &error );
+
+		if( fshfs_test_malloc_attempts_before_fail != -1 )
+		{
+			fshfs_test_malloc_attempts_before_fail = -1;
+
+			if( directory_entry != NULL )
+			{
+				libfshfs_directory_entry_free(
+				 &directory_entry,
+				 NULL );
+			}
+			if( error != NULL )
+			{
+				libcerror_error_free(
+				 &error );
+			}
+			break;
+		}
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSHFS_TEST_ASSERT_IS_NULL(
+		 "directory_entry",
+		 directory_entry );
+
+		FSHFS_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	for( test_number = 0;
+	     test_number < 12;
+	     test_number++ )
+	{
+		fshfs_test_malloc_attempts_before_fail = test_number;
+
+		result = libfshfs_catalog_btree_file_get_directory_entry_by_utf8_path(
+		          btree_file,
+		          io_handle,
+		          file_io_handle,
+		          node_cache,
+		          (uint8_t *) "/A/sub",
+		          6,
+		          0,
+		          &directory_entry,
+		          &error );
+
+		if( fshfs_test_malloc_attempts_before_fail != -1 )
+		{
+			fshfs_test_malloc_attempts_before_fail = -1;
+
+			if( directory_entry != NULL )
+			{
+				libfshfs_directory_entry_free(
+				 &directory_entry,
+				 NULL );
+			}
+			if( error != NULL )
+			{
+				libcerror_error_free(
+				 &error );
+			}
+			break;
+		}
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSHFS_TEST_ASSERT_IS_NULL(
+		 "directory_entry",
+		 directory_entry );
+
+		FSHFS_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	for( test_number = 0;
+	     test_number < 12;
+	     test_number++ )
+	{
+		fshfs_test_malloc_attempts_before_fail = test_number;
+
+		result = libfshfs_catalog_btree_file_get_directory_entry_by_utf16_path(
+		          btree_file,
+		          io_handle,
+		          file_io_handle,
+		          node_cache,
+		          utf16_path_a_sub,
+		          6,
+		          0,
+		          &directory_entry,
+		          &error );
+
+		if( fshfs_test_malloc_attempts_before_fail != -1 )
+		{
+			fshfs_test_malloc_attempts_before_fail = -1;
+
+			if( directory_entry != NULL )
+			{
+				libfshfs_directory_entry_free(
+				 &directory_entry,
+				 NULL );
+			}
+			if( error != NULL )
+			{
+				libcerror_error_free(
+				 &error );
+			}
+			break;
+		}
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSHFS_TEST_ASSERT_IS_NULL(
+		 "directory_entry",
+		 directory_entry );
+
+		FSHFS_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	for( test_number = 0;
+	     test_number < 12;
+	     test_number++ )
+	{
+		result = libcdata_array_empty(
+		          directory_entries,
+		          (int (*)(intptr_t **, libcerror_error_t **)) &libfshfs_directory_entry_free,
+		          &error );
+
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		fshfs_test_malloc_attempts_before_fail = test_number;
+
+		result = libfshfs_catalog_btree_file_get_directory_entries(
+		          btree_file,
+		          io_handle,
+		          file_io_handle,
+		          node_cache,
+		          2,
+		          directory_entries,
+		          &error );
+
+		if( fshfs_test_malloc_attempts_before_fail != -1 )
+		{
+			fshfs_test_malloc_attempts_before_fail = -1;
+
+			if( error != NULL )
+			{
+				libcerror_error_free(
+				 &error );
+			}
+			break;
+		}
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSHFS_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	for( test_number = 0;
+	     test_number < 12;
+	     test_number++ )
+	{
+		fshfs_test_malloc_attempts_before_fail = test_number;
+
+		result = libfshfs_catalog_btree_file_get_thread_record(
+		          btree_file,
+		          io_handle,
+		          file_io_handle,
+		          node_cache,
+		          16,
+		          &thread_record,
+		          &error );
+
+		if( fshfs_test_malloc_attempts_before_fail != -1 )
+		{
+			fshfs_test_malloc_attempts_before_fail = -1;
+
+			if( thread_record != NULL )
+			{
+				libfshfs_thread_record_free(
+				 &thread_record,
+				 NULL );
+			}
+			if( error != NULL )
+			{
+				libcerror_error_free(
+				 &error );
+			}
+			break;
+		}
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSHFS_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	for( test_number = 0;
+	     test_number < 12;
+	     test_number++ )
+	{
+		fshfs_test_malloc_attempts_before_fail = test_number;
+
+		result = libfshfs_catalog_btree_file_get_directory_entry_by_utf8_name(
+		          btree_file,
+		          io_handle,
+		          file_io_handle,
+		          node_cache,
+		          2,
+		          name_hash,
+		          utf8_name_b,
+		          1,
+		          0,
+		          &directory_entry,
+		          &error );
+
+		if( fshfs_test_malloc_attempts_before_fail != -1 )
+		{
+			fshfs_test_malloc_attempts_before_fail = -1;
+
+			if( directory_entry != NULL )
+			{
+				libfshfs_directory_entry_free(
+				 &directory_entry,
+				 NULL );
+			}
+			if( error != NULL )
+			{
+				libcerror_error_free(
+				 &error );
+			}
+			break;
+		}
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSHFS_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	for( test_number = 0;
+	     test_number < 12;
+	     test_number++ )
+	{
+		fshfs_test_malloc_attempts_before_fail = test_number;
+
+		result = libfshfs_catalog_btree_file_get_directory_entry_by_utf16_name(
+		          btree_file,
+		          io_handle,
+		          file_io_handle,
+		          node_cache,
+		          2,
+		          name_hash,
+		          utf16_name_b,
+		          1,
+		          0,
+		          &directory_entry,
+		          &error );
+
+		if( fshfs_test_malloc_attempts_before_fail != -1 )
+		{
+			fshfs_test_malloc_attempts_before_fail = -1;
+
+			if( directory_entry != NULL )
+			{
+				libfshfs_directory_entry_free(
+				 &directory_entry,
+				 NULL );
+			}
+			if( error != NULL )
+			{
+				libcerror_error_free(
+				 &error );
+			}
+			break;
+		}
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSHFS_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_FSHFS_TEST_MEMORY ) */
+
+	/* Test empty tree (root_node_number == 0) and invalid root node (999) cases
 	 */
 	result = libfshfs_thread_record_free(
 	          &thread_record,
@@ -5725,6 +6071,200 @@ int fshfs_test_catalog_btree_file_traversal(
 	 result,
 	 1 );
 
+	btree_file->header->root_node_number = 0;
+
+	result = libfshfs_catalog_btree_file_get_thread_record(
+	          btree_file,
+	          io_handle,
+	          file_io_handle,
+	          node_cache,
+	          16,
+	          &thread_record,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_catalog_btree_file_get_directory_entry_by_identifier(
+	          btree_file,
+	          io_handle,
+	          file_io_handle,
+	          node_cache,
+	          16,
+	          0,
+	          &directory_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_catalog_btree_file_get_directory_entry_by_utf8_name(
+	          btree_file,
+	          io_handle,
+	          file_io_handle,
+	          node_cache,
+	          2,
+	          name_hash,
+	          utf8_name_b,
+	          1,
+	          0,
+	          &directory_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_catalog_btree_file_get_directory_entry_by_utf16_name(
+	          btree_file,
+	          io_handle,
+	          file_io_handle,
+	          node_cache,
+	          2,
+	          name_hash,
+	          utf16_name_b,
+	          1,
+	          0,
+	          &directory_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_catalog_btree_file_get_directory_entries(
+	          btree_file,
+	          io_handle,
+	          file_io_handle,
+	          node_cache,
+	          2,
+	          directory_entries,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	btree_file->header->root_node_number = 999;
+
+	result = libfshfs_catalog_btree_file_get_thread_record(
+	          btree_file,
+	          io_handle,
+	          file_io_handle,
+	          node_cache,
+	          16,
+	          &thread_record,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_catalog_btree_file_get_directory_entry_by_identifier(
+	          btree_file,
+	          io_handle,
+	          file_io_handle,
+	          node_cache,
+	          16,
+	          0,
+	          &directory_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_catalog_btree_file_get_directory_entry_by_utf8_name(
+	          btree_file,
+	          io_handle,
+	          file_io_handle,
+	          node_cache,
+	          2,
+	          name_hash,
+	          utf8_name_b,
+	          1,
+	          0,
+	          &directory_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_catalog_btree_file_get_directory_entry_by_utf16_name(
+	          btree_file,
+	          io_handle,
+	          file_io_handle,
+	          node_cache,
+	          2,
+	          name_hash,
+	          utf16_name_b,
+	          1,
+	          0,
+	          &directory_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_catalog_btree_file_get_directory_entries(
+	          btree_file,
+	          io_handle,
+	          file_io_handle,
+	          node_cache,
+	          2,
+	          directory_entries,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
 	result = libcdata_array_free(
 	          &directory_entries,
 	          (int (*)(intptr_t **, libcerror_error_t **)) &libfshfs_directory_entry_free,

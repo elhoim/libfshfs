@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #endif
 
+#include "fshfs_test_function_hooks.h"
 #include "fshfs_test_libcerror.h"
 #include "fshfs_test_libfshfs.h"
 #include "fshfs_test_macros.h"
@@ -70,10 +71,60 @@ int fshfs_test_notify_set_stream(
 	 "error",
 	 error );
 
+#if defined( HAVE_FSHFS_TEST_FUNCTION_HOOKS )
 	/* Test error cases
 	 */
-/* TODO test libcnotify_stream_set failure
- */
+	result = libfshfs_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	fshfs_test_fclose_attempts_before_fail = 0;
+
+	result = libfshfs_notify_set_stream(
+	          NULL,
+	          &error );
+
+	if( fshfs_test_fclose_attempts_before_fail != -1 )
+	{
+		fshfs_test_fclose_attempts_before_fail = -1;
+	}
+	else
+	{
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSHFS_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Close the stream left open by the failed close attempt
+	 */
+	result = libfshfs_notify_stream_close(
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( HAVE_FSHFS_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 
@@ -176,10 +227,59 @@ int fshfs_test_notify_stream_close(
 	 "error",
 	 error );
 
+#if defined( HAVE_FSHFS_TEST_FUNCTION_HOOKS )
 	/* Test error cases
 	 */
-/* TODO test libcnotify_stream_close failure
- */
+	result = libfshfs_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	fshfs_test_fclose_attempts_before_fail = 0;
+
+	result = libfshfs_notify_stream_close(
+	          &error );
+
+	if( fshfs_test_fclose_attempts_before_fail != -1 )
+	{
+		fshfs_test_fclose_attempts_before_fail = -1;
+	}
+	else
+	{
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSHFS_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Close the stream left open by the failed close attempt
+	 */
+	result = libfshfs_notify_stream_close(
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( HAVE_FSHFS_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 
@@ -209,23 +309,22 @@ int main(
 
 	FSHFS_TEST_RUN(
 	 "libfshfs_notify_set_verbose",
-	 fshfs_test_notify_set_verbose )
+	 fshfs_test_notify_set_verbose );
 
 	FSHFS_TEST_RUN(
 	 "libfshfs_notify_set_stream",
-	 fshfs_test_notify_set_stream )
+	 fshfs_test_notify_set_stream );
 
 	FSHFS_TEST_RUN(
 	 "libfshfs_notify_stream_open",
-	 fshfs_test_notify_stream_open )
+	 fshfs_test_notify_stream_open );
 
 	FSHFS_TEST_RUN(
 	 "libfshfs_notify_stream_close",
-	 fshfs_test_notify_stream_close )
+	 fshfs_test_notify_stream_close );
 
 	return( EXIT_SUCCESS );
 
 on_error:
 	return( EXIT_FAILURE );
 }
-

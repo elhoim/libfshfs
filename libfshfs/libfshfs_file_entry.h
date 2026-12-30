@@ -142,6 +142,11 @@ int libfshfs_file_entry_free(
      libfshfs_file_entry_t **file_entry,
      libcerror_error_t **error );
 
+int libfshfs_internal_file_entry_get_directory_entry(
+     libfshfs_internal_file_entry_t *internal_file_entry,
+     libfshfs_directory_entry_t **directory_entry,
+     libcerror_error_t **error );
+
 int libfshfs_internal_file_entry_get_data_stream_from_fork_descriptor(
      libfshfs_internal_file_entry_t *internal_file_entry,
      uint8_t fork_type,

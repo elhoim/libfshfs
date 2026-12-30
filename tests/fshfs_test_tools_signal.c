@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #endif
 
+#include "fshfs_test_function_hooks.h"
 #include "fshfs_test_libcerror.h"
 #include "fshfs_test_macros.h"
 #include "fshfs_test_unused.h"
@@ -73,13 +74,6 @@ on_error:
 	return( 0 );
 }
 
-#if defined( _MSC_VER )
-
-	/* TODO add tests for fshfstools_signal_initialize_memory_debug
-	 */
-
-#endif /* defined( _MSC_VER ) */
-
 #endif /* defined( WINAPI ) */
 
 /* Tests the fshfstools_signal_attach function
@@ -124,6 +118,35 @@ int fshfs_test_tools_signal_attach(
 	libcerror_error_free(
 	 &error );
 
+#if !defined( WINAPI ) && defined( HAVE_FSHFS_TEST_FUNCTION_HOOKS )
+	/* Test error cases with the signal function failing
+	 */
+	fshfs_test_signal_attempts_before_fail = 0;
+
+	result = fshfstools_signal_attach(
+	          fshfs_test_tools_signal_handler_function,
+	          &error );
+
+	if( fshfs_test_signal_attempts_before_fail != -1 )
+	{
+		fshfs_test_signal_attempts_before_fail = -1;
+	}
+	else
+	{
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSHFS_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* !defined( WINAPI ) && defined( HAVE_FSHFS_TEST_FUNCTION_HOOKS ) */
+
 	return( 1 );
 
 on_error:
@@ -158,6 +181,47 @@ int fshfs_test_tools_signal_detach(
 	 "error",
 	 error );
 
+#if !defined( WINAPI ) && defined( HAVE_FSHFS_TEST_FUNCTION_HOOKS )
+	/* Test error cases with the signal function failing
+	 */
+	fshfs_test_signal_attempts_before_fail = 0;
+
+	result = fshfstools_signal_detach(
+	          &error );
+
+	if( fshfs_test_signal_attempts_before_fail != -1 )
+	{
+		fshfs_test_signal_attempts_before_fail = -1;
+	}
+	else
+	{
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSHFS_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Restore the default signal handler
+	 */
+	result = fshfstools_signal_detach(
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* !defined( WINAPI ) && defined( HAVE_FSHFS_TEST_FUNCTION_HOOKS ) */
+
 	return( 1 );
 
 on_error:
@@ -188,28 +252,20 @@ int main(
 
 	FSHFS_TEST_RUN(
 	 "fshfstools_signal_handler",
-	 fshfs_test_tools_signal_handler )
-
-#if defined( _MSC_VER )
-
-	/* TODO add tests for fshfstools_signal_initialize_memory_debug
-	 */
-
-#endif /* defined( _MSC_VER ) */
+	 fshfs_test_tools_signal_handler );
 
 #endif /* defined( WINAPI ) */
 
 	FSHFS_TEST_RUN(
 	 "fshfstools_signal_attach",
-	 fshfs_test_tools_signal_attach )
+	 fshfs_test_tools_signal_attach );
 
 	FSHFS_TEST_RUN(
 	 "fshfstools_signal_detach",
-	 fshfs_test_tools_signal_detach )
+	 fshfs_test_tools_signal_detach );
 
 	return( EXIT_SUCCESS );
 
 on_error:
 	return( EXIT_FAILURE );
 }
-

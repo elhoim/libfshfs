@@ -137,7 +137,7 @@ int mount_handle_system_string_copy_from_64_bit_in_decimal(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
-			 "%s: unsupported character value: %" PRIc_SYSTEM " at index: %d.",
+			 "%s: unsupported character value: %" PRIc_SYSTEM " at index: %" PRIzu ".",
 			 function,
 			 string[ string_index ],
 			 string_index );
@@ -349,6 +349,17 @@ int mount_handle_set_file_system_index(
 
 		return( -1 );
 	}
+	if( string == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid string.",
+		 function );
+
+		return( -1 );
+	}
 	string_length = system_string_length(
 	                 string );
 
@@ -403,6 +414,17 @@ int mount_handle_set_offset(
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
 		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
 		 "%s: invalid mount handle.",
+		 function );
+
+		return( -1 );
+	}
+	if( string == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid string.",
 		 function );
 
 		return( -1 );
@@ -828,7 +850,7 @@ int mount_handle_get_file_entry_by_path(
 	{
 		path_length--;
 	}
-	path_index = path_length;
+	path_index = path_length - 1;
 
 	while( path_index > 0 )
 	{

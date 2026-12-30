@@ -1945,6 +1945,231 @@ on_error:
 	return( 0 );
 }
 
+/* Tests LIBFSHFS_COMPRESSION_METHOD_UNKNOWN5 and read_segment_data error cases
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_compressed_data_handle_unknown5(
+     void )
+{
+	uint8_t segment_data[ 32 ];
+	uint8_t unknown5_data[ 32 ];
+
+	libcerror_error_t *error                                  = NULL;
+	libfdata_stream_t *compressed_allocation_block_stream     = NULL;
+	libfshfs_compressed_data_handle_t *compressed_data_handle = NULL;
+	void *memset_result                                       = NULL;
+	ssize_t read_count                                        = 0;
+	int result                                                = 0;
+
+	memset_result = memory_set(
+	                 unknown5_data,
+	                 0,
+	                 sizeof( unknown5_data ) );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	unknown5_data[ 0 ] = 'f';
+	unknown5_data[ 1 ] = 'p';
+	unknown5_data[ 2 ] = 'm';
+	unknown5_data[ 3 ] = 'c';
+
+	result = libfshfs_allocation_block_stream_initialize_from_data(
+	          &compressed_allocation_block_stream,
+	          unknown5_data,
+	          sizeof( unknown5_data ),
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_compressed_data_handle_initialize(
+	          &compressed_data_handle,
+	          compressed_allocation_block_stream,
+	          16,
+	          LIBFSHFS_COMPRESSION_METHOD_UNKNOWN5,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	compressed_allocation_block_stream = NULL;
+
+	/* Test reading UNKNOWN5 stream (clamps to uncompressed_data_size)
+	 */
+	read_count = libfshfs_compressed_data_handle_read_segment_data(
+	              compressed_data_handle,
+	              NULL,
+	              0,
+	              0,
+	              segment_data,
+	              sizeof( segment_data ),
+	              0,
+	              0,
+	              &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) 16 );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test reading at EOF returns 0
+	 */
+	read_count = libfshfs_compressed_data_handle_read_segment_data(
+	              compressed_data_handle,
+	              NULL,
+	              0,
+	              0,
+	              segment_data,
+	              sizeof( segment_data ),
+	              0,
+	              0,
+	              &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) 0 );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test read_segment_data error cases
+	 */
+	read_count = libfshfs_compressed_data_handle_read_segment_data(
+	              NULL,
+	              NULL,
+	              0,
+	              0,
+	              segment_data,
+	              16,
+	              0,
+	              0,
+	              &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	read_count = libfshfs_compressed_data_handle_read_segment_data(
+	              compressed_data_handle,
+	              NULL,
+	              1,
+	              0,
+	              segment_data,
+	              16,
+	              0,
+	              0,
+	              &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	read_count = libfshfs_compressed_data_handle_read_segment_data(
+	              compressed_data_handle,
+	              NULL,
+	              0,
+	              0,
+	              NULL,
+	              16,
+	              0,
+	              0,
+	              &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	read_count = libfshfs_compressed_data_handle_read_segment_data(
+	              compressed_data_handle,
+	              NULL,
+	              0,
+	              0,
+	              segment_data,
+	              (size_t) SSIZE_MAX + 1,
+	              0,
+	              0,
+	              &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_compressed_data_handle_free(
+	          &compressed_data_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( compressed_data_handle != NULL )
+	{
+		libfshfs_compressed_data_handle_free(
+		 &compressed_data_handle,
+		 NULL );
+	}
+	if( compressed_allocation_block_stream != NULL )
+	{
+		libfdata_stream_free(
+		 &compressed_allocation_block_stream,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
 /* The main program
@@ -1987,6 +2212,10 @@ int main(
 	FSHFS_TEST_RUN(
 	 "libfshfs_compressed_data_handle_deflate_blocks",
 	 fshfs_test_compressed_data_handle_deflate_blocks );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_compressed_data_handle_unknown5",
+	 fshfs_test_compressed_data_handle_unknown5 );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 

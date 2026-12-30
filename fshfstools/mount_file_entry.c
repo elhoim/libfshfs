@@ -496,7 +496,7 @@ int mount_file_entry_get_access_time(
 #if defined( WINAPI )
 	if( hfs_time != 0 )
 	{
-		/* Convert the POSIX nanoseconds timestamp into a FILETIME timestamp
+		/* Convert the HFS timestamp into a FILETIME timestamp
 		 */
 		filetime = ( (uint64_t) hfs_time * 10000000 ) + 116444733917155200L;
 	}
@@ -571,7 +571,7 @@ int mount_file_entry_get_modification_time(
 #if defined( WINAPI )
 	if( hfs_time != 0 )
 	{
-		/* Convert the POSIX nanoseconds timestamp into a FILETIME timestamp
+		/* Convert the HFS timestamp into a FILETIME timestamp
 		 */
 		filetime = ( (uint64_t) hfs_time * 10000000 ) + 116444733917155200L;
 	}
@@ -646,7 +646,7 @@ int mount_file_entry_get_inode_change_time(
 #if defined( WINAPI )
 	if( hfs_time != 0 )
 	{
-		/* Convert the POSIX nanoseconds timestamp into a FILETIME timestamp
+		/* Convert the HFS timestamp into a FILETIME timestamp
 		 */
 		filetime = ( (uint64_t) hfs_time * 10000000 ) + 116444733917155200L;
 	}

@@ -37,7 +37,9 @@
 #include "../libfshfs/libfshfs_attribute_record.h"
 #include "../libfshfs/libfshfs_definitions.h"
 #include "../libfshfs/libfshfs_extended_attribute.h"
+#include "../libfshfs/libfshfs_extent.h"
 #include "../libfshfs/libfshfs_io_handle.h"
+#include "../libfshfs/libfshfs_libcdata.h"
 
 /* Inline attribute record: record_type = 0x10 (inline data), data_size = 4, data = "TEST"
  */
@@ -64,28 +66,31 @@ int fshfs_test_extended_attribute_operations(
 	uint8_t utf8_name[ 16 ];
 	uint16_t utf16_name[ 16 ];
 
-	libcerror_error_t *error                           = NULL;
-	libfshfs_attribute_record_t *attribute_record      = NULL;
-	libfshfs_attribute_record_t *fork_attr_record      = NULL;
-	libfshfs_attribute_record_t *extents_attr_record   = NULL;
-	libfshfs_extended_attribute_t *extended_attribute  = NULL;
-	libfshfs_io_handle_t *io_handle                    = NULL;
-	void *memset_result                                = NULL;
-	size64_t extent_size                               = 0;
-	size64_t size                                      = 0;
-	size_t utf8_name_size                              = 0;
-	size_t utf16_name_size                             = 0;
-	ssize_t read_count                                 = 0;
-	off64_t extent_offset                              = 0;
-	off64_t offset                                     = 0;
-	uint32_t extent_flags                              = 0;
-	int number_of_extents                              = 0;
-	int result                                         = 0;
+	libcerror_error_t *error                                   = NULL;
+	libfshfs_attribute_record_t *attribute_record              = NULL;
+	libfshfs_attribute_record_t *fork_attr_record              = NULL;
+	libfshfs_attribute_record_t *extents_attr_record           = NULL;
+	libfshfs_extended_attribute_t *extended_attribute          = NULL;
+	libfshfs_extent_t *extent                                  = NULL;
+	libfshfs_internal_extended_attribute_t *internal_attribute = NULL;
+	libfshfs_io_handle_t *io_handle                            = NULL;
+	void *memset_result                                        = NULL;
+	size64_t extent_size                                       = 0;
+	size64_t size                                              = 0;
+	size_t utf8_name_size                                      = 0;
+	size_t utf16_name_size                                     = 0;
+	ssize_t read_count                                         = 0;
+	off64_t extent_offset                                      = 0;
+	off64_t offset                                             = 0;
+	uint32_t extent_flags                                      = 0;
+	int entry_index                                            = 0;
+	int number_of_extents                                      = 0;
+	int result                                                 = 0;
 
 #if defined( HAVE_FSHFS_TEST_MEMORY )
-	int number_of_malloc_fail_tests                    = 3;
-	int number_of_memset_fail_tests                    = 2;
-	int test_number                                    = 0;
+	int number_of_malloc_fail_tests                            = 3;
+	int number_of_memset_fail_tests                            = 2;
+	int test_number                                            = 0;
 #endif
 
 	/* Initialize test
@@ -757,6 +762,268 @@ int fshfs_test_extended_attribute_operations(
 	 size,
 	 (size64_t) 16 );
 
+	/* Test extents on fork-data extended attribute (extents_array == NULL -> 0 extents)
+	 */
+	result = libfshfs_extended_attribute_get_number_of_extents(
+	          extended_attribute,
+	          &number_of_extents,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "number_of_extents",
+	 number_of_extents,
+	 0 );
+
+	result = libfshfs_extended_attribute_get_number_of_extents(
+	          NULL,
+	          &number_of_extents,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_extended_attribute_get_number_of_extents(
+	          extended_attribute,
+	          NULL,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_extended_attribute_get_extent_by_index(
+	          extended_attribute,
+	          0,
+	          &extent_offset,
+	          &extent_size,
+	          &extent_flags,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_extended_attribute_get_extent_by_index(
+	          NULL,
+	          0,
+	          &extent_offset,
+	          &extent_size,
+	          &extent_flags,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_extended_attribute_get_extent_by_index(
+	          extended_attribute,
+	          -1,
+	          &extent_offset,
+	          &extent_size,
+	          &extent_flags,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_extended_attribute_get_extent_by_index(
+	          extended_attribute,
+	          0,
+	          NULL,
+	          &extent_size,
+	          &extent_flags,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_extended_attribute_get_extent_by_index(
+	          extended_attribute,
+	          0,
+	          &extent_offset,
+	          NULL,
+	          &extent_flags,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_extended_attribute_get_extent_by_index(
+	          extended_attribute,
+	          0,
+	          &extent_offset,
+	          &extent_size,
+	          NULL,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test with populated extents_array
+	 */
+	internal_attribute = (libfshfs_internal_extended_attribute_t *) extended_attribute;
+
+	result = libcdata_array_initialize(
+	          &( internal_attribute->extents_array ),
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_extent_initialize(
+	          &extent,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	extent->block_number     = 2;
+	extent->number_of_blocks = 1;
+
+	result = libcdata_array_append_entry(
+	          internal_attribute->extents_array,
+	          &entry_index,
+	          (intptr_t *) extent,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	extent = NULL;
+
+	result = libfshfs_extended_attribute_get_number_of_extents(
+	          extended_attribute,
+	          &number_of_extents,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "number_of_extents",
+	 number_of_extents,
+	 1 );
+
+	result = libfshfs_extended_attribute_get_extent_by_index(
+	          extended_attribute,
+	          0,
+	          &extent_offset,
+	          &extent_size,
+	          &extent_flags,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT64(
+	 "extent_offset",
+	 extent_offset,
+	 (off64_t) 1024 );
+
+	FSHFS_TEST_ASSERT_EQUAL_UINT64(
+	 "extent_size",
+	 extent_size,
+	 (size64_t) 512 );
+
+	result = libfshfs_extended_attribute_get_extent_by_index(
+	          extended_attribute,
+	          1,
+	          &extent_offset,
+	          &extent_size,
+	          &extent_flags,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_extended_attribute_free(
+	          &extended_attribute,
+	          &error );
+
+	/* Test extents on unsupported record type (0x30) triggering lazy get_data_stream failure
+	 */
+	result = libfshfs_extended_attribute_initialize(
+	          &extended_attribute,
+	          io_handle,
+	          NULL,
+	          NULL,
+	          100,
+	          fork_attr_record,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_extended_attribute_get_number_of_extents(
+	          extended_attribute,
+	          &number_of_extents,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
 	result = libfshfs_extended_attribute_free(
 	          &extended_attribute,
 	          &error );
@@ -872,6 +1139,35 @@ int fshfs_test_extended_attribute_operations(
 	result = libfshfs_extended_attribute_get_size(
 	          extended_attribute,
 	          &size,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_extended_attribute_get_number_of_extents(
+	          extended_attribute,
+	          &number_of_extents,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_extended_attribute_get_extent_by_index(
+	          extended_attribute,
+	          0,
+	          &extent_offset,
+	          &extent_size,
+	          &extent_flags,
 	          &error );
 
 	FSHFS_TEST_ASSERT_EQUAL_INT(

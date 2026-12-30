@@ -82,7 +82,12 @@ check_PROGRAMS = \
 	fshfs_test_profiler \
 	fshfs_test_support \
 	fshfs_test_thread_record \
+	fshfs_test_tools_digest_hash \
+	fshfs_test_tools_getopt \
 	fshfs_test_tools_info_handle \
+	fshfs_test_tools_mount_file_entry \
+	fshfs_test_tools_mount_file_system \
+	fshfs_test_tools_mount_handle \
 	fshfs_test_tools_mount_path_string \
 	fshfs_test_tools_output \
 	fshfs_test_tools_signal \
@@ -475,6 +480,7 @@ fshfs_test_extended_attribute_SOURCES = \
 	fshfs_test_unused.h
 
 fshfs_test_extended_attribute_LDADD = \
+	@LIBCDATA_LIBADD@ \
 	../libfshfs/libfshfs.la \
 	@LIBCERROR_LIBADD@
 
@@ -547,6 +553,7 @@ fshfs_test_file_entry_SOURCES = \
 	fshfs_test_unused.h
 
 fshfs_test_file_entry_LDADD = \
+	@LIBFDATA_LIBADD@ \
 	@LIBBFIO_LIBADD@ \
 	@LIBCPATH_LIBADD@ \
 	@LIBCFILE_LIBADD@ \
@@ -657,6 +664,7 @@ fshfs_test_name_LDADD = \
 	@LIBCERROR_LIBADD@
 
 fshfs_test_notify_SOURCES = \
+	fshfs_test_function_hooks.c fshfs_test_function_hooks.h \
 	fshfs_test_libcerror.h \
 	fshfs_test_libfshfs.h \
 	fshfs_test_macros.h \
@@ -665,7 +673,8 @@ fshfs_test_notify_SOURCES = \
 
 fshfs_test_notify_LDADD = \
 	../libfshfs/libfshfs.la \
-	@LIBCERROR_LIBADD@
+	@LIBCERROR_LIBADD@ \
+	@LIBDL_LIBADD@
 
 fshfs_test_profiler_SOURCES = \
 	fshfs_test_libcerror.h \
@@ -717,10 +726,35 @@ fshfs_test_thread_record_LDADD = \
 	../libfshfs/libfshfs.la \
 	@LIBCERROR_LIBADD@
 
+fshfs_test_tools_digest_hash_SOURCES = \
+	../fshfstools/digest_hash.c ../fshfstools/digest_hash.h \
+	fshfs_test_libcerror.h \
+	fshfs_test_macros.h \
+	fshfs_test_tools_digest_hash.c \
+	fshfs_test_unused.h
+
+fshfs_test_tools_digest_hash_LDADD = \
+	../libfshfs/libfshfs.la \
+	@LIBCERROR_LIBADD@
+
+fshfs_test_tools_getopt_SOURCES = \
+	../fshfstools/fshfstools_getopt.c ../fshfstools/fshfstools_getopt.h \
+	fshfs_test_macros.h \
+	fshfs_test_tools_getopt.c \
+	fshfs_test_unused.h
+
+fshfs_test_tools_getopt_LDADD = \
+	@LIBCNOTIFY_LIBADD@ \
+	../libfshfs/libfshfs.la \
+	@LIBCERROR_LIBADD@
+
 fshfs_test_tools_info_handle_SOURCES = \
 	../fshfstools/digest_hash.c ../fshfstools/digest_hash.h \
 	../fshfstools/info_handle.c ../fshfstools/info_handle.h \
+	fshfs_test_data.c fshfs_test_data.h \
+	fshfs_test_function_hooks.c fshfs_test_function_hooks.h \
 	fshfs_test_libcerror.h \
+	fshfs_test_libfshfs.h \
 	fshfs_test_macros.h \
 	fshfs_test_memory.c fshfs_test_memory.h \
 	fshfs_test_tools_info_handle.c \
@@ -743,18 +777,98 @@ fshfs_test_tools_info_handle_LDADD = \
 	@LIBCRYPTO_LIBADD@ \
 	@LIBDL_LIBADD@
 
+fshfs_test_tools_mount_file_entry_SOURCES = \
+	../fshfstools/mount_file_entry.c ../fshfstools/mount_file_entry.h \
+	../fshfstools/mount_file_system.c ../fshfstools/mount_file_system.h \
+	../fshfstools/mount_path_string.c ../fshfstools/mount_path_string.h \
+	fshfs_test_data.c fshfs_test_data.h \
+	fshfs_test_functions.c fshfs_test_functions.h \
+	fshfs_test_libbfio.h \
+	fshfs_test_libcerror.h \
+	fshfs_test_libfshfs.h \
+	fshfs_test_macros.h \
+	fshfs_test_memory.c fshfs_test_memory.h \
+	fshfs_test_tools_mount_file_entry.c \
+	fshfs_test_unused.h
+
+fshfs_test_tools_mount_file_entry_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libfshfs/libfshfs.la \
+	@LIBCERROR_LIBADD@ \
+	@LIBDL_LIBADD@
+
+fshfs_test_tools_mount_file_system_SOURCES = \
+	../fshfstools/mount_file_system.c ../fshfstools/mount_file_system.h \
+	../fshfstools/mount_path_string.c ../fshfstools/mount_path_string.h \
+	fshfs_test_data.c fshfs_test_data.h \
+	fshfs_test_functions.c fshfs_test_functions.h \
+	fshfs_test_libbfio.h \
+	fshfs_test_libcerror.h \
+	fshfs_test_libfshfs.h \
+	fshfs_test_macros.h \
+	fshfs_test_memory.c fshfs_test_memory.h \
+	fshfs_test_tools_mount_file_system.c \
+	fshfs_test_unused.h
+
+fshfs_test_tools_mount_file_system_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libfshfs/libfshfs.la \
+	@LIBCERROR_LIBADD@ \
+	@LIBDL_LIBADD@
+
+fshfs_test_tools_mount_handle_SOURCES = \
+	../fshfstools/mount_file_entry.c ../fshfstools/mount_file_entry.h \
+	../fshfstools/mount_file_system.c ../fshfstools/mount_file_system.h \
+	../fshfstools/mount_handle.c ../fshfstools/mount_handle.h \
+	../fshfstools/mount_path_string.c ../fshfstools/mount_path_string.h \
+	fshfs_test_data.c fshfs_test_data.h \
+	fshfs_test_libcerror.h \
+	fshfs_test_macros.h \
+	fshfs_test_memory.c fshfs_test_memory.h \
+	fshfs_test_tools_mount_handle.c \
+	fshfs_test_unused.h
+
+fshfs_test_tools_mount_handle_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libfshfs/libfshfs.la \
+	@LIBCERROR_LIBADD@ \
+	@LIBDL_LIBADD@
+
 fshfs_test_tools_mount_path_string_SOURCES = \
 	../fshfstools/mount_path_string.c ../fshfstools/mount_path_string.h \
 	fshfs_test_libcerror.h \
 	fshfs_test_libcpath.h \
 	fshfs_test_macros.h \
+	fshfs_test_memory.c fshfs_test_memory.h \
 	fshfs_test_tools_mount_path_string.c \
 	fshfs_test_unused.h
 
 fshfs_test_tools_mount_path_string_LDADD = \
 	@LIBUNA_LIBADD@ \
 	../libfshfs/libfshfs.la \
-	@LIBCERROR_LIBADD@
+	@LIBCERROR_LIBADD@ \
+	@LIBDL_LIBADD@
 
 fshfs_test_tools_output_SOURCES = \
 	../fshfstools/fshfstools_output.c ../fshfstools/fshfstools_output.h \
@@ -770,6 +884,7 @@ fshfs_test_tools_output_LDADD = \
 
 fshfs_test_tools_signal_SOURCES = \
 	../fshfstools/fshfstools_signal.c ../fshfstools/fshfstools_signal.h \
+	fshfs_test_function_hooks.c fshfs_test_function_hooks.h \
 	fshfs_test_libcerror.h \
 	fshfs_test_macros.h \
 	fshfs_test_tools_signal.c \
@@ -777,9 +892,11 @@ fshfs_test_tools_signal_SOURCES = \
 
 fshfs_test_tools_signal_LDADD = \
 	../libfshfs/libfshfs.la \
-	@LIBCERROR_LIBADD@
+	@LIBCERROR_LIBADD@ \
+	@LIBDL_LIBADD@
 
 fshfs_test_volume_SOURCES = \
+	fshfs_test_data.c fshfs_test_data.h \
 	fshfs_test_functions.c fshfs_test_functions.h \
 	fshfs_test_getopt.c fshfs_test_getopt.h \
 	fshfs_test_libbfio.h \
@@ -845,6 +962,7 @@ atconfig: $(top_builddir)/config.status
 check-build: $(check_PROGRAMS)
 
 check-local: $(check_AUTOTESTS)
+	@find $(top_builddir) -type f -name '*.gcda' -exec rm -f {} +
 	@fail=0; \
 	for test_suite in $(check_AUTOTESTS); do \
 		$(AM_TESTS_ENVIRONMENT) $(SHELL) "./$$test_suite" $(TESTSUITEFLAGS) || fail=1; \

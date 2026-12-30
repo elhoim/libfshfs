@@ -32,6 +32,7 @@
 #include <stdlib.h>
 #endif
 
+#include "fshfs_test_data.h"
 #include "fshfs_test_functions.h"
 #include "fshfs_test_getopt.h"
 #include "fshfs_test_libbfio.h"
@@ -5289,6 +5290,554 @@ on_error:
 	return( 0 );
 }
 
+/* Tests opening and closing a synthetic HFS+ volume file on disk
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_volume_synthetic_file_open(
+     void )
+{
+	const system_character_t *filename = _SYSTEM_STRING( "fshfs_test_volume_synthetic.hfs" );
+#if defined( HAVE_FSHFS_TEST_MEMORY )
+	uint8_t utf8_path[ 11 ]            = "/hello.txt";
+	uint16_t utf16_path[ 11 ]          = { '/', 'h', 'e', 'l', 'l', 'o', '.', 't', 'x', 't', 0 };
+#endif
+
+	libbfio_handle_t *corrupt_bfio     = NULL;
+	libcerror_error_t *error           = NULL;
+	libfshfs_file_entry_t *file_entry  = NULL;
+	libfshfs_volume_t *volume          = NULL;
+	uint8_t *corrupt_image             = NULL;
+	int result                         = 0;
+
+#if defined( HAVE_FSHFS_TEST_MEMORY )
+	int test_number                    = 0;
+#endif
+
+	result = fshfs_test_data_write_synthetic_hfsplus_file(
+	          filename,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = fshfs_test_volume_open(
+	          filename );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+#if defined( HAVE_WIDE_CHARACTER_TYPE )
+	result = fshfs_test_volume_open_wide(
+	          filename );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+#endif
+
+	result = fshfs_test_volume_open_file_io_handle(
+	          filename );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = fshfs_test_volume_open_close(
+	          filename );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test freeing a volume while still open, plus getter malloc failures
+	 */
+	result = libfshfs_volume_initialize(
+	          &volume,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test corrupt extents B-tree and corrupt attributes B-tree in open_read
+	 */
+	corrupt_image = (uint8_t *) memory_allocate(
+	                             FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "corrupt_image",
+	 corrupt_image );
+
+	result = fshfs_test_data_build_synthetic_hfsplus(
+	          corrupt_image,
+	          FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Corrupt extents B-tree header node (block 5)
+	 */
+	corrupt_image[ ( 5 * 4096 ) + 8 ] = 0x99;
+
+	result = fshfs_test_open_file_io_handle(
+	          &corrupt_bfio,
+	          corrupt_image,
+	          FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_volume_open_file_io_handle(
+	          volume,
+	          corrupt_bfio,
+	          LIBFSHFS_OPEN_READ,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = fshfs_test_close_file_io_handle(
+	          &corrupt_bfio,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	/* Restore extents B-tree and corrupt attributes B-tree header node (block 8)
+	 */
+	result = fshfs_test_data_build_synthetic_hfsplus(
+	          corrupt_image,
+	          FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	corrupt_image[ ( 8 * 4096 ) + 8 ] = 0x99;
+
+	result = fshfs_test_open_file_io_handle(
+	          &corrupt_bfio,
+	          corrupt_image,
+	          FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_volume_open_file_io_handle(
+	          volume,
+	          corrupt_bfio,
+	          LIBFSHFS_OPEN_READ,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = fshfs_test_close_file_io_handle(
+	          &corrupt_bfio,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	/* Test invalid open_file_io_handle with bad catalog fork (zero size)
+	 */
+	result = fshfs_test_data_build_synthetic_hfsplus(
+	          corrupt_image,
+	          FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	corrupt_image[ 1024 + 272 + 6 ] = 0;
+	corrupt_image[ 1024 + 272 + 7 ] = 0;
+
+	result = fshfs_test_open_file_io_handle(
+	          &corrupt_bfio,
+	          corrupt_image,
+	          FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_volume_open_file_io_handle(
+	          volume,
+	          corrupt_bfio,
+	          LIBFSHFS_OPEN_READ,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = fshfs_test_close_file_io_handle(
+	          &corrupt_bfio,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	memory_free(
+	 corrupt_image );
+
+	corrupt_image = NULL;
+
+#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
+	result = libfshfs_volume_open_wide(
+	          volume,
+	          filename,
+	          LIBFSHFS_OPEN_READ,
+	          &error );
+#else
+	result = libfshfs_volume_open(
+	          volume,
+	          filename,
+	          LIBFSHFS_OPEN_READ,
+	          &error );
+#endif
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test opening an already open volume fails
+	 */
+#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
+	result = libfshfs_volume_open_wide(
+	          volume,
+	          filename,
+	          LIBFSHFS_OPEN_READ,
+	          &error );
+#else
+	result = libfshfs_volume_open(
+	          volume,
+	          filename,
+	          LIBFSHFS_OPEN_READ,
+	          &error );
+#endif
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_FSHFS_TEST_MEMORY )
+	for( test_number = 0;
+	     test_number < 6;
+	     test_number++ )
+	{
+		fshfs_test_malloc_attempts_before_fail = test_number;
+
+		result = libfshfs_volume_get_root_directory(
+		          volume,
+		          &file_entry,
+		          &error );
+
+		if( fshfs_test_malloc_attempts_before_fail != -1 )
+		{
+			fshfs_test_malloc_attempts_before_fail = -1;
+
+			if( file_entry != NULL )
+			{
+				libfshfs_file_entry_free(
+				 &file_entry,
+				 NULL );
+			}
+			if( error != NULL )
+			{
+				libcerror_error_free(
+				 &error );
+			}
+			break;
+		}
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSHFS_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	for( test_number = 0;
+	     test_number < 6;
+	     test_number++ )
+	{
+		fshfs_test_malloc_attempts_before_fail = test_number;
+
+		result = libfshfs_volume_get_file_entry_by_utf8_path(
+		          volume,
+		          utf8_path,
+		          10,
+		          &file_entry,
+		          &error );
+
+		if( fshfs_test_malloc_attempts_before_fail != -1 )
+		{
+			fshfs_test_malloc_attempts_before_fail = -1;
+
+			if( file_entry != NULL )
+			{
+				libfshfs_file_entry_free(
+				 &file_entry,
+				 NULL );
+			}
+			if( error != NULL )
+			{
+				libcerror_error_free(
+				 &error );
+			}
+			break;
+		}
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSHFS_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	for( test_number = 0;
+	     test_number < 6;
+	     test_number++ )
+	{
+		fshfs_test_malloc_attempts_before_fail = test_number;
+
+		result = libfshfs_volume_get_file_entry_by_utf16_path(
+		          volume,
+		          utf16_path,
+		          10,
+		          &file_entry,
+		          &error );
+
+		if( fshfs_test_malloc_attempts_before_fail != -1 )
+		{
+			fshfs_test_malloc_attempts_before_fail = -1;
+
+			if( file_entry != NULL )
+			{
+				libfshfs_file_entry_free(
+				 &file_entry,
+				 NULL );
+			}
+			if( error != NULL )
+			{
+				libcerror_error_free(
+				 &error );
+			}
+			break;
+		}
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSHFS_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_FSHFS_TEST_MEMORY ) */
+
+	result = libfshfs_volume_free(
+	          &volume,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#if defined( HAVE_FSHFS_TEST_MEMORY )
+	/* Test libfshfs_volume_open with malloc failures
+	 */
+	for( test_number = 0;
+	     test_number < 20;
+	     test_number++ )
+	{
+		result = libfshfs_volume_initialize(
+		          &volume,
+		          &error );
+
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		fshfs_test_malloc_attempts_before_fail = test_number;
+
+#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
+		result = libfshfs_volume_open_wide(
+		          volume,
+		          filename,
+		          LIBFSHFS_OPEN_READ,
+		          &error );
+#else
+		result = libfshfs_volume_open(
+		          volume,
+		          filename,
+		          LIBFSHFS_OPEN_READ,
+		          &error );
+#endif
+		if( fshfs_test_malloc_attempts_before_fail != -1 )
+		{
+			fshfs_test_malloc_attempts_before_fail = -1;
+
+			if( error != NULL )
+			{
+				libcerror_error_free(
+				 &error );
+			}
+			libfshfs_volume_free(
+			 &volume,
+			 NULL );
+
+			break;
+		}
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSHFS_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		result = libfshfs_volume_free(
+		          &volume,
+		          &error );
+
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+#endif /* defined( HAVE_FSHFS_TEST_MEMORY ) */
+
+#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
+	_wremove(
+	 filename );
+#else
+	remove(
+	 filename );
+#endif
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_entry != NULL )
+	{
+		libfshfs_file_entry_free(
+		 &file_entry,
+		 NULL );
+	}
+	if( corrupt_bfio != NULL )
+	{
+		libbfio_handle_free(
+		 &corrupt_bfio,
+		 NULL );
+	}
+	if( corrupt_image != NULL )
+	{
+		memory_free(
+		 corrupt_image );
+	}
+	if( volume != NULL )
+	{
+		libfshfs_volume_free(
+		 &volume,
+		 NULL );
+	}
+#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
+	_wremove(
+	 filename );
+#else
+	remove(
+	 filename );
+#endif
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -5384,6 +5933,10 @@ int main(
 	FSHFS_TEST_RUN(
 	 "libfshfs_volume_open_and_errors",
 	 fshfs_test_volume_open_and_errors );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_volume_synthetic_file_open",
+	 fshfs_test_volume_synthetic_file_open );
 
 #if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
 	if( source != NULL )
