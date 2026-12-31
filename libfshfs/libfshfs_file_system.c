@@ -575,6 +575,13 @@ int libfshfs_file_system_read_catalog_file(
 
 		goto on_error;
 	}
+	/* The catalog B-tree file of a HFSX file system defines if names are case sensitive
+	 */
+	if( ( io_handle->file_system_type == LIBFSHFS_FILE_SYSTEM_TYPE_HFSX )
+	 && ( file_system->catalog_btree_file->header->key_compare_type == LIBFSHFS_BTREE_KEY_COMPARE_TYPE_CASE_FOLDING ) )
+	{
+		file_system->use_case_folding = 1;
+	}
 	if( libfshfs_btree_node_cache_initialize(
 	     &( file_system->catalog_btree_node_cache ),
 	     error ) != 1 )

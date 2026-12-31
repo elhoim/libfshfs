@@ -106,6 +106,14 @@ enum LIBFSHFS_BTREE_NODE_TYPES
         LIBFSHFS_BTREE_NODE_TYPE_LEAF_NODE			= 0xff
 };
 
+/* The B-tree key compare types
+ */
+enum LIBFSHFS_BTREE_KEY_COMPARE_TYPES
+{
+        LIBFSHFS_BTREE_KEY_COMPARE_TYPE_BINARY			= 0xbc,
+        LIBFSHFS_BTREE_KEY_COMPARE_TYPE_CASE_FOLDING		= 0xcf
+};
+
 /* The record types
  */
 enum LIBFSHFS_RECORD_TYPES
