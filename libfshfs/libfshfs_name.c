@@ -20,6 +20,7 @@
  */
 
 #include <common.h>
+#include <byte_stream.h>
 #include <types.h>
 
 #if defined( HAVE_WCTYPE_H )
@@ -2459,229 +2460,6 @@ uint32_t libfshfs_name_case_folding_mappings_0x0000ff20[ 32 ] = {
 	/* 0x0000ff3d */ 0x0000ff3d,
 	/* 0x0000ff3e */ 0x0000ff3e,
 	/* 0x0000ff3f */ 0x0000ff3f
-};
-
-uint32_t libfshfs_name_case_folding_mappings_0x00010400[ 40 ] = {
-	/* 0x00010400 */ 0x00010428,
-	/* 0x00010401 */ 0x00010429,
-	/* 0x00010402 */ 0x0001042a,
-	/* 0x00010403 */ 0x0001042b,
-	/* 0x00010404 */ 0x0001042c,
-	/* 0x00010405 */ 0x0001042d,
-	/* 0x00010406 */ 0x0001042e,
-	/* 0x00010407 */ 0x0001042f,
-	/* 0x00010408 */ 0x00010430,
-	/* 0x00010409 */ 0x00010431,
-	/* 0x0001040a */ 0x00010432,
-	/* 0x0001040b */ 0x00010433,
-	/* 0x0001040c */ 0x00010434,
-	/* 0x0001040d */ 0x00010435,
-	/* 0x0001040e */ 0x00010436,
-	/* 0x0001040f */ 0x00010437,
-	/* 0x00010410 */ 0x00010438,
-	/* 0x00010411 */ 0x00010439,
-	/* 0x00010412 */ 0x0001043a,
-	/* 0x00010413 */ 0x0001043b,
-	/* 0x00010414 */ 0x0001043c,
-	/* 0x00010415 */ 0x0001043d,
-	/* 0x00010416 */ 0x0001043e,
-	/* 0x00010417 */ 0x0001043f,
-	/* 0x00010418 */ 0x00010440,
-	/* 0x00010419 */ 0x00010441,
-	/* 0x0001041a */ 0x00010442,
-	/* 0x0001041b */ 0x00010443,
-	/* 0x0001041c */ 0x00010444,
-	/* 0x0001041d */ 0x00010445,
-	/* 0x0001041e */ 0x00010446,
-	/* 0x0001041f */ 0x00010447,
-	/* 0x00010420 */ 0x00010448,
-	/* 0x00010421 */ 0x00010449,
-	/* 0x00010422 */ 0x0001044a,
-	/* 0x00010423 */ 0x0001044b,
-	/* 0x00010424 */ 0x0001044c,
-	/* 0x00010425 */ 0x0001044d,
-	/* 0x00010426 */ 0x0001044e,
-	/* 0x00010427 */ 0x0001044f
-};
-
-uint32_t libfshfs_name_case_folding_mappings_0x000104b0[ 40 ] = {
-	/* 0x000104b0 */ 0x000104d8,
-	/* 0x000104b1 */ 0x000104d9,
-	/* 0x000104b2 */ 0x000104da,
-	/* 0x000104b3 */ 0x000104db,
-	/* 0x000104b4 */ 0x000104dc,
-	/* 0x000104b5 */ 0x000104dd,
-	/* 0x000104b6 */ 0x000104de,
-	/* 0x000104b7 */ 0x000104df,
-	/* 0x000104b8 */ 0x000104e0,
-	/* 0x000104b9 */ 0x000104e1,
-	/* 0x000104ba */ 0x000104e2,
-	/* 0x000104bb */ 0x000104e3,
-	/* 0x000104bc */ 0x000104e4,
-	/* 0x000104bd */ 0x000104e5,
-	/* 0x000104be */ 0x000104e6,
-	/* 0x000104bf */ 0x000104e7,
-	/* 0x000104c0 */ 0x000104e8,
-	/* 0x000104c1 */ 0x000104e9,
-	/* 0x000104c2 */ 0x000104ea,
-	/* 0x000104c3 */ 0x000104eb,
-	/* 0x000104c4 */ 0x000104ec,
-	/* 0x000104c5 */ 0x000104ed,
-	/* 0x000104c6 */ 0x000104ee,
-	/* 0x000104c7 */ 0x000104ef,
-	/* 0x000104c8 */ 0x000104f0,
-	/* 0x000104c9 */ 0x000104f1,
-	/* 0x000104ca */ 0x000104f2,
-	/* 0x000104cb */ 0x000104f3,
-	/* 0x000104cc */ 0x000104f4,
-	/* 0x000104cd */ 0x000104f5,
-	/* 0x000104ce */ 0x000104f6,
-	/* 0x000104cf */ 0x000104f7,
-	/* 0x000104d0 */ 0x000104f8,
-	/* 0x000104d1 */ 0x000104f9,
-	/* 0x000104d2 */ 0x000104fa,
-	/* 0x000104d3 */ 0x000104fb,
-	/* 0x000104d4 */ 0x000104d4,
-	/* 0x000104d5 */ 0x000104d5,
-	/* 0x000104d6 */ 0x000104d6,
-	/* 0x000104d7 */ 0x000104d7
-};
-
-uint32_t libfshfs_name_case_folding_mappings_0x00010c80[ 56 ] = {
-	/* 0x00010c80 */ 0x00010cc0,
-	/* 0x00010c81 */ 0x00010cc1,
-	/* 0x00010c82 */ 0x00010cc2,
-	/* 0x00010c83 */ 0x00010cc3,
-	/* 0x00010c84 */ 0x00010cc4,
-	/* 0x00010c85 */ 0x00010cc5,
-	/* 0x00010c86 */ 0x00010cc6,
-	/* 0x00010c87 */ 0x00010cc7,
-	/* 0x00010c88 */ 0x00010cc8,
-	/* 0x00010c89 */ 0x00010cc9,
-	/* 0x00010c8a */ 0x00010cca,
-	/* 0x00010c8b */ 0x00010ccb,
-	/* 0x00010c8c */ 0x00010ccc,
-	/* 0x00010c8d */ 0x00010ccd,
-	/* 0x00010c8e */ 0x00010cce,
-	/* 0x00010c8f */ 0x00010ccf,
-	/* 0x00010c90 */ 0x00010cd0,
-	/* 0x00010c91 */ 0x00010cd1,
-	/* 0x00010c92 */ 0x00010cd2,
-	/* 0x00010c93 */ 0x00010cd3,
-	/* 0x00010c94 */ 0x00010cd4,
-	/* 0x00010c95 */ 0x00010cd5,
-	/* 0x00010c96 */ 0x00010cd6,
-	/* 0x00010c97 */ 0x00010cd7,
-	/* 0x00010c98 */ 0x00010cd8,
-	/* 0x00010c99 */ 0x00010cd9,
-	/* 0x00010c9a */ 0x00010cda,
-	/* 0x00010c9b */ 0x00010cdb,
-	/* 0x00010c9c */ 0x00010cdc,
-	/* 0x00010c9d */ 0x00010cdd,
-	/* 0x00010c9e */ 0x00010cde,
-	/* 0x00010c9f */ 0x00010cdf,
-	/* 0x00010ca0 */ 0x00010ce0,
-	/* 0x00010ca1 */ 0x00010ce1,
-	/* 0x00010ca2 */ 0x00010ce2,
-	/* 0x00010ca3 */ 0x00010ce3,
-	/* 0x00010ca4 */ 0x00010ce4,
-	/* 0x00010ca5 */ 0x00010ce5,
-	/* 0x00010ca6 */ 0x00010ce6,
-	/* 0x00010ca7 */ 0x00010ce7,
-	/* 0x00010ca8 */ 0x00010ce8,
-	/* 0x00010ca9 */ 0x00010ce9,
-	/* 0x00010caa */ 0x00010cea,
-	/* 0x00010cab */ 0x00010ceb,
-	/* 0x00010cac */ 0x00010cec,
-	/* 0x00010cad */ 0x00010ced,
-	/* 0x00010cae */ 0x00010cee,
-	/* 0x00010caf */ 0x00010cef,
-	/* 0x00010cb0 */ 0x00010cf0,
-	/* 0x00010cb1 */ 0x00010cf1,
-	/* 0x00010cb2 */ 0x00010cf2,
-	/* 0x00010cb3 */ 0x00010cb3,
-	/* 0x00010cb4 */ 0x00010cb4,
-	/* 0x00010cb5 */ 0x00010cb5,
-	/* 0x00010cb6 */ 0x00010cb6,
-	/* 0x00010cb7 */ 0x00010cb7
-};
-
-uint32_t libfshfs_name_case_folding_mappings_0x000118a0[ 32 ] = {
-	/* 0x000118a0 */ 0x000118c0,
-	/* 0x000118a1 */ 0x000118c1,
-	/* 0x000118a2 */ 0x000118c2,
-	/* 0x000118a3 */ 0x000118c3,
-	/* 0x000118a4 */ 0x000118c4,
-	/* 0x000118a5 */ 0x000118c5,
-	/* 0x000118a6 */ 0x000118c6,
-	/* 0x000118a7 */ 0x000118c7,
-	/* 0x000118a8 */ 0x000118c8,
-	/* 0x000118a9 */ 0x000118c9,
-	/* 0x000118aa */ 0x000118ca,
-	/* 0x000118ab */ 0x000118cb,
-	/* 0x000118ac */ 0x000118cc,
-	/* 0x000118ad */ 0x000118cd,
-	/* 0x000118ae */ 0x000118ce,
-	/* 0x000118af */ 0x000118cf,
-	/* 0x000118b0 */ 0x000118d0,
-	/* 0x000118b1 */ 0x000118d1,
-	/* 0x000118b2 */ 0x000118d2,
-	/* 0x000118b3 */ 0x000118d3,
-	/* 0x000118b4 */ 0x000118d4,
-	/* 0x000118b5 */ 0x000118d5,
-	/* 0x000118b6 */ 0x000118d6,
-	/* 0x000118b7 */ 0x000118d7,
-	/* 0x000118b8 */ 0x000118d8,
-	/* 0x000118b9 */ 0x000118d9,
-	/* 0x000118ba */ 0x000118da,
-	/* 0x000118bb */ 0x000118db,
-	/* 0x000118bc */ 0x000118dc,
-	/* 0x000118bd */ 0x000118dd,
-	/* 0x000118be */ 0x000118de,
-	/* 0x000118bf */ 0x000118df
-};
-
-uint32_t libfshfs_name_case_folding_mappings_0x0001e900[ 40 ] = {
-	/* 0x0001e900 */ 0x0001e922,
-	/* 0x0001e901 */ 0x0001e923,
-	/* 0x0001e902 */ 0x0001e924,
-	/* 0x0001e903 */ 0x0001e925,
-	/* 0x0001e904 */ 0x0001e926,
-	/* 0x0001e905 */ 0x0001e927,
-	/* 0x0001e906 */ 0x0001e928,
-	/* 0x0001e907 */ 0x0001e929,
-	/* 0x0001e908 */ 0x0001e92a,
-	/* 0x0001e909 */ 0x0001e92b,
-	/* 0x0001e90a */ 0x0001e92c,
-	/* 0x0001e90b */ 0x0001e92d,
-	/* 0x0001e90c */ 0x0001e92e,
-	/* 0x0001e90d */ 0x0001e92f,
-	/* 0x0001e90e */ 0x0001e930,
-	/* 0x0001e90f */ 0x0001e931,
-	/* 0x0001e910 */ 0x0001e932,
-	/* 0x0001e911 */ 0x0001e933,
-	/* 0x0001e912 */ 0x0001e934,
-	/* 0x0001e913 */ 0x0001e935,
-	/* 0x0001e914 */ 0x0001e936,
-	/* 0x0001e915 */ 0x0001e937,
-	/* 0x0001e916 */ 0x0001e938,
-	/* 0x0001e917 */ 0x0001e939,
-	/* 0x0001e918 */ 0x0001e93a,
-	/* 0x0001e919 */ 0x0001e93b,
-	/* 0x0001e91a */ 0x0001e93c,
-	/* 0x0001e91b */ 0x0001e93d,
-	/* 0x0001e91c */ 0x0001e93e,
-	/* 0x0001e91d */ 0x0001e93f,
-	/* 0x0001e91e */ 0x0001e940,
-	/* 0x0001e91f */ 0x0001e941,
-	/* 0x0001e920 */ 0x0001e942,
-	/* 0x0001e921 */ 0x0001e943,
-	/* 0x0001e922 */ 0x0001e922,
-	/* 0x0001e923 */ 0x0001e923,
-	/* 0x0001e924 */ 0x0001e924,
-	/* 0x0001e925 */ 0x0001e925,
-	/* 0x0001e926 */ 0x0001e926,
-	/* 0x0001e927 */ 0x0001e927
 };
 
 libfshfs_name_decomposition_mapping_t libfshfs_name_decomposition_mappings_0x000000c0[ 192 ] = {
@@ -5388,6 +5166,21 @@ int libfshfs_name_compare(
 
 		return( -1 );
 	}
+	if( ( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
+	 && ( use_case_folding != 0 ) )
+	{
+		libfshfs_name_skip_ignored_characters(
+		 first_name,
+		 first_name_size,
+		 first_name_index,
+		 first_name_unicode_character );
+
+		libfshfs_name_skip_ignored_characters(
+		 second_name,
+		 second_name_size,
+		 second_name_index,
+		 second_name_unicode_character );
+	}
 	while( ( first_name_index < first_name_size )
 	    && ( second_name_index < second_name_size ) )
 	{
@@ -5475,6 +5268,16 @@ int libfshfs_name_compare(
 			libfshfs_name_get_case_folding_mapping(
 			 second_name_unicode_character );
 		}
+		if( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
+		{
+			libfshfs_name_get_sort_value(
+			 first_name_unicode_character,
+			 use_case_folding );
+
+			libfshfs_name_get_sort_value(
+			 second_name_unicode_character,
+			 use_case_folding );
+		}
 		if( first_name_unicode_character < second_name_unicode_character )
 		{
 			return( LIBUNA_COMPARE_LESS );
@@ -5483,12 +5286,27 @@ int libfshfs_name_compare(
 		{
 			return( LIBUNA_COMPARE_GREATER );
 		}
+		if( ( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
+		 && ( use_case_folding != 0 ) )
+		{
+			libfshfs_name_skip_ignored_characters(
+			 first_name,
+			 first_name_size,
+			 first_name_index,
+			 first_name_unicode_character );
+
+			libfshfs_name_skip_ignored_characters(
+			 second_name,
+			 second_name_size,
+			 second_name_index,
+			 second_name_unicode_character );
+		}
 	}
-	if( first_name_size < second_name_size )
+	if( second_name_index < second_name_size )
 	{
 		return( LIBUNA_COMPARE_LESS );
 	}
-	else if( first_name_size > second_name_size )
+	else if( first_name_index < first_name_size )
 	{
 		return( LIBUNA_COMPARE_GREATER );
 	}
@@ -5874,8 +5692,7 @@ int libfshfs_name_compare_with_utf8_string(
 	{
 		utf8_string_length -= 1;
 	}
-	while( ( name_index < name_size )
-	    && ( utf8_string_index < utf8_string_length ) )
+	while( utf8_string_index < utf8_string_length )
 	{
 		if( libuna_unicode_character_copy_from_utf8(
 		     &utf8_unicode_character,
@@ -5893,6 +5710,12 @@ int libfshfs_name_compare_with_utf8_string(
 
 			return( -1 );
 		}
+		if( ( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
+		 && ( use_case_folding != 0 )
+		 && libfshfs_name_is_ignored_character( utf8_unicode_character ) )
+		{
+			continue;
+		}
 		libfshfs_name_get_decomposition_mapping(
 		 utf8_unicode_character,
 		 utf8_nfd_mapping,
@@ -5902,6 +5725,21 @@ int libfshfs_name_compare_with_utf8_string(
 		     nfd_character_index < utf8_nfd_mapping->number_of_characters;
 		     nfd_character_index++ )
 		{
+			if( ( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
+			 && ( use_case_folding != 0 ) )
+			{
+				libfshfs_name_skip_ignored_characters(
+				 name,
+				 name_size,
+				 name_index,
+				 name_unicode_character );
+			}
+			/* The name ends before the decomposition of the character
+			 */
+			if( name_index >= name_size )
+			{
+				return( LIBUNA_COMPARE_LESS );
+			}
 			if( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
 			{
 				if( libuna_unicode_character_copy_from_utf16_stream(
@@ -5966,6 +5804,16 @@ int libfshfs_name_compare_with_utf8_string(
 				libfshfs_name_get_case_folding_mapping(
 				 utf8_unicode_character );
 			}
+			if( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
+			{
+				libfshfs_name_get_sort_value(
+				 name_unicode_character,
+				 use_case_folding );
+
+				libfshfs_name_get_sort_value(
+				 utf8_unicode_character,
+				 use_case_folding );
+			}
 			if( name_unicode_character < utf8_unicode_character )
 			{
 				return( LIBUNA_COMPARE_LESS );
@@ -5974,17 +5822,18 @@ int libfshfs_name_compare_with_utf8_string(
 			{
 				return( LIBUNA_COMPARE_GREATER );
 			}
-			if( name_index >= name_size )
-			{
-				break;
-			}
 		}
 	}
-	if( utf8_string_index < utf8_string_length )
+	if( ( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
+	 && ( use_case_folding != 0 ) )
 	{
-		return( LIBUNA_COMPARE_LESS );
+		libfshfs_name_skip_ignored_characters(
+		 name,
+		 name_size,
+		 name_index,
+		 name_unicode_character );
 	}
-	else if( name_index < name_size )
+	if( name_index < name_size )
 	{
 		return( LIBUNA_COMPARE_GREATER );
 	}
@@ -6368,8 +6217,7 @@ int libfshfs_name_compare_with_utf16_string(
 	{
 		utf16_string_length -= 1;
 	}
-	while( ( name_index < name_size )
-	    && ( utf16_string_index < utf16_string_length ) )
+	while( utf16_string_index < utf16_string_length )
 	{
 		if( libuna_unicode_character_copy_from_utf16(
 		     &utf16_unicode_character,
@@ -6387,6 +6235,12 @@ int libfshfs_name_compare_with_utf16_string(
 
 			return( -1 );
 		}
+		if( ( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
+		 && ( use_case_folding != 0 )
+		 && libfshfs_name_is_ignored_character( utf16_unicode_character ) )
+		{
+			continue;
+		}
 		libfshfs_name_get_decomposition_mapping(
 		 utf16_unicode_character,
 		 utf16_nfd_mapping,
@@ -6396,6 +6250,21 @@ int libfshfs_name_compare_with_utf16_string(
 		     nfd_character_index < utf16_nfd_mapping->number_of_characters;
 		     nfd_character_index++ )
 		{
+			if( ( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
+			 && ( use_case_folding != 0 ) )
+			{
+				libfshfs_name_skip_ignored_characters(
+				 name,
+				 name_size,
+				 name_index,
+				 name_unicode_character );
+			}
+			/* The name ends before the decomposition of the character
+			 */
+			if( name_index >= name_size )
+			{
+				return( LIBUNA_COMPARE_LESS );
+			}
 			if( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
 			{
 				if( libuna_unicode_character_copy_from_utf16_stream(
@@ -6460,6 +6329,16 @@ int libfshfs_name_compare_with_utf16_string(
 				libfshfs_name_get_case_folding_mapping(
 				 utf16_unicode_character );
 			}
+			if( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
+			{
+				libfshfs_name_get_sort_value(
+				 name_unicode_character,
+				 use_case_folding );
+
+				libfshfs_name_get_sort_value(
+				 utf16_unicode_character,
+				 use_case_folding );
+			}
 			if( name_unicode_character < utf16_unicode_character )
 			{
 				return( LIBUNA_COMPARE_LESS );
@@ -6468,17 +6347,18 @@ int libfshfs_name_compare_with_utf16_string(
 			{
 				return( LIBUNA_COMPARE_GREATER );
 			}
-			if( name_index >= name_size )
-			{
-				break;
-			}
 		}
 	}
-	if( utf16_string_index < utf16_string_length )
+	if( ( codepage == LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN )
+	 && ( use_case_folding != 0 ) )
 	{
-		return( LIBUNA_COMPARE_LESS );
+		libfshfs_name_skip_ignored_characters(
+		 name,
+		 name_size,
+		 name_index,
+		 name_unicode_character );
 	}
-	else if( name_index < name_size )
+	if( name_index < name_size )
 	{
 		return( LIBUNA_COMPARE_GREATER );
 	}
@@ -6576,6 +6456,11 @@ int libfshfs_name_calculate_hash(
 
 				return( -1 );
 			}
+		}
+		if( ( use_case_folding != 0 )
+		 && libfshfs_name_is_ignored_character( unicode_character ) )
+		{
+			continue;
 		}
 		/* ':' is stored as '/'
 		 */
@@ -6680,6 +6565,11 @@ int libfshfs_name_calculate_hash_utf8_string(
 		{
 			break;
 		}
+		if( ( use_case_folding != 0 )
+		 && libfshfs_name_is_ignored_character( utf8_unicode_character ) )
+		{
+			continue;
+		}
 		libfshfs_name_get_decomposition_mapping(
 		 utf8_unicode_character,
 		 utf8_nfd_mapping,
@@ -6782,6 +6672,11 @@ int libfshfs_name_calculate_hash_utf16_string(
 		if( utf16_unicode_character == 0 )
 		{
 			break;
+		}
+		if( ( use_case_folding != 0 )
+		 && libfshfs_name_is_ignored_character( utf16_unicode_character ) )
+		{
+			continue;
 		}
 		libfshfs_name_get_decomposition_mapping(
 		 utf16_unicode_character,
