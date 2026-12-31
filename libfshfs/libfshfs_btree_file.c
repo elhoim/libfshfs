@@ -242,6 +242,7 @@ int libfshfs_btree_file_read_file_io_handle(
 	libfshfs_extent_t *extent                                = NULL;
 	static char *function                                    = "libfshfs_btree_file_read_file_io_handle";
 	ssize_t read_count                                       = 0;
+	size64_t file_size                                       = 0;
 	off64_t file_offset                                      = 0;
 
 	if( btree_file == NULL )
@@ -436,6 +437,28 @@ int libfshfs_btree_file_read_file_io_handle(
 
 			goto on_error;
 		}
+		if( libbfio_handle_get_size(
+		     file_io_handle,
+		     &file_size,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_IO,
+			 LIBCERROR_IO_ERROR_GENERIC,
+			 "%s: unable to retrieve file size.",
+			 function );
+
+			goto on_error;
+		}
+		/* The B-tree cannot have more nodes than fit in the file
+		 */
+		btree_file->maximum_number_of_nodes = btree_file->node_vector->number_of_nodes;
+
+		if( (size64_t) btree_file->maximum_number_of_nodes > ( file_size / btree_file->header->node_size ) )
+		{
+			btree_file->maximum_number_of_nodes = (uint32_t) ( file_size / btree_file->header->node_size );
+		}
 	}
 	return( 1 );
 
@@ -480,6 +503,17 @@ int libfshfs_btree_file_get_node_by_number(
 
 		return( -1 );
 	}
+	if( node_cache == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid B-tree node cache.",
+		 function );
+
+		return( -1 );
+	}
 	if( ( depth <= 0 )
 	 || ( depth >= 9 ) )
 	{
@@ -492,6 +526,22 @@ int libfshfs_btree_file_get_node_by_number(
 
 		return( -1 );
 	}
+	/* A search reads every node at most once, hence it cannot read more nodes
+	 * than are in the B-tree, unless multiple records refer to the same node
+	 */
+	if( node_cache->number_of_sub_nodes_read >= btree_file->maximum_number_of_nodes )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid number of sub nodes read value out of bounds.",
+		 function );
+
+		return( -1 );
+	}
+	node_cache->number_of_sub_nodes_read += 1;
+
 	if( libfshfs_btree_node_vector_get_node_by_number(
 	     btree_file->node_vector,
 	     file_io_handle,
@@ -538,6 +588,19 @@ int libfshfs_btree_file_get_root_node(
 
 		return( -1 );
 	}
+	if( node_cache == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid B-tree node cache.",
+		 function );
+
+		return( -1 );
+	}
+	node_cache->number_of_sub_nodes_read = 0;
+
 	if( libfshfs_btree_node_vector_get_node_by_number(
 	     btree_file->node_vector,
 	     file_io_handle,

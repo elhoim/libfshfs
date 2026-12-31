@@ -2738,6 +2738,10 @@ int libfshfs_catalog_btree_file_get_directory_entry_by_utf8_path(
 
 					goto on_error;
 				}
+				/* Every path segment is a separate search
+				 */
+				node_cache->number_of_sub_nodes_read = 0;
+
 				if( node_type == LIBFSHFS_BTREE_NODE_TYPE_INDEX_NODE )
 				{
 					result = libfshfs_catalog_btree_file_get_directory_entry_from_branch_node_by_utf8_name(
@@ -3704,6 +3708,10 @@ int libfshfs_catalog_btree_file_get_directory_entry_by_utf16_path(
 
 					goto on_error;
 				}
+				/* Every path segment is a separate search
+				 */
+				node_cache->number_of_sub_nodes_read = 0;
+
 				if( node_type == LIBFSHFS_BTREE_NODE_TYPE_INDEX_NODE )
 				{
 					result = libfshfs_catalog_btree_file_get_directory_entry_from_branch_node_by_utf16_name(
