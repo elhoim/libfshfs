@@ -1554,7 +1554,7 @@ int fshfs_test_extents_btree_file_get_extents_from_leaf_node(
 	 "error",
 	 error );
 
-	/* Test an identifier with 1 extent
+	/* Test an identifier with 1 extent of the resource fork
 	 */
 	identifier = 30;
 
@@ -1580,7 +1580,7 @@ int fshfs_test_extents_btree_file_get_extents_from_leaf_node(
 	          btree_file,
 	          node,
 	          identifier,
-	          LIBFSHFS_FORK_TYPE_DATA,
+	          LIBFSHFS_FORK_TYPE_RESOURCE,
 	          extents,
 	          &error );
 
@@ -1640,6 +1640,82 @@ int fshfs_test_extents_btree_file_get_extents_from_leaf_node(
 	 "extent->number_of_blocks",
 	 (size64_t) extent->number_of_blocks,
 	 (size64_t) 2 );
+
+	result = libcdata_array_free(
+	          &extents,
+	          (int (*)(intptr_t **, libcerror_error_t **)) &libfshfs_extent_free,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "extents",
+	 extents );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test an identifier with 1 extent of the resource fork and none of the data fork
+	 */
+	identifier = 30;
+
+	result = libcdata_array_initialize(
+	          &extents,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "extents",
+	 extents );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfshfs_extents_btree_file_get_extents_from_leaf_node(
+	          btree_file,
+	          node,
+	          identifier,
+	          LIBFSHFS_FORK_TYPE_DATA,
+	          extents,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcdata_array_get_number_of_entries(
+	          extents,
+	          &number_of_extents,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "number_of_extents",
+	 number_of_extents,
+	 0 );
 
 	result = libcdata_array_free(
 	          &extents,
