@@ -239,6 +239,7 @@ fshfs_test_btree_node_SOURCES = \
 	fshfs_test_unused.h
 
 fshfs_test_btree_node_LDADD = \
+	@LIBCDATA_LIBADD@ \
 	../libfshfs/libfshfs.la \
 	@LIBCERROR_LIBADD@
 
