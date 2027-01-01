@@ -30,6 +30,10 @@
 #include <stdio.h>
 #endif
 
+#if defined( HAVE_CLOCK_GETTIME )
+#include <time.h>
+#endif
+
 #if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
 #if !defined( __USE_GNU )
 #define __USE_GNU
@@ -50,6 +54,47 @@
 #if defined( HAVE_FSHFS_TEST_FUNCTION_HOOKS )
 
 #if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
+
+#if defined( HAVE_CLOCK_GETTIME )
+
+static int (*fshfs_test_real_clock_gettime)( clockid_t, struct timespec * ) = NULL;
+int fshfs_test_clock_gettime_attempts_before_fail                           = -1;
+
+/* Custom clock_gettime for testing function error cases
+ * Note this function might fail if compiled with optimization
+ * Returns 0 if successful or -1 on error
+ */
+int clock_gettime(
+     clockid_t clock_identifier,
+     struct timespec *time_structure )
+{
+	if( fshfs_test_real_clock_gettime == NULL )
+	{
+		fshfs_test_real_clock_gettime = dlsym(
+		                                 RTLD_NEXT,
+		                                 "clock_gettime" );
+
+		if( fshfs_test_real_clock_gettime == NULL )
+		{
+			return( -1 );
+		}
+	}
+	if( fshfs_test_clock_gettime_attempts_before_fail == 0 )
+	{
+		fshfs_test_clock_gettime_attempts_before_fail = -1;
+
+		return( -1 );
+	}
+	else if( fshfs_test_clock_gettime_attempts_before_fail > 0 )
+	{
+		fshfs_test_clock_gettime_attempts_before_fail--;
+	}
+	return( fshfs_test_real_clock_gettime(
+	         clock_identifier,
+	         time_structure ) );
+}
+
+#endif /* defined( HAVE_CLOCK_GETTIME ) */
 
 static int (*fshfs_test_real_vfprintf)( FILE *, const char *, va_list ) = NULL;
 int fshfs_test_fprintf_attempts_before_fail                             = -1;
@@ -136,6 +181,47 @@ int fclose(
 	}
 	return( fshfs_test_real_fclose(
 	         stream ) );
+}
+
+static int (*fshfs_test_real_setvbuf)( FILE *, char *, int, size_t ) = NULL;
+int fshfs_test_setvbuf_attempts_before_fail                          = -1;
+
+/* Custom setvbuf for testing function error cases
+ * Note this function might fail if compiled with optimization
+ * Returns 0 if successful or a non-zero value on error
+ */
+int setvbuf(
+     FILE *stream,
+     char *buffer,
+     int mode,
+     size_t size )
+{
+	if( fshfs_test_real_setvbuf == NULL )
+	{
+		fshfs_test_real_setvbuf = dlsym(
+		                           RTLD_NEXT,
+		                           "setvbuf" );
+
+		if( fshfs_test_real_setvbuf == NULL )
+		{
+			return( -1 );
+		}
+	}
+	if( fshfs_test_setvbuf_attempts_before_fail == 0 )
+	{
+		fshfs_test_setvbuf_attempts_before_fail = -1;
+
+		return( -1 );
+	}
+	else if( fshfs_test_setvbuf_attempts_before_fail > 0 )
+	{
+		fshfs_test_setvbuf_attempts_before_fail--;
+	}
+	return( fshfs_test_real_setvbuf(
+	         stream,
+	         buffer,
+	         mode,
+	         size ) );
 }
 
 #if defined( HAVE_SIGNAL_H )

@@ -33,9 +33,34 @@ extern "C" {
 
 #define FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE	( 15 * 4096 )
 
+/* The record indexes of the files in the catalog leaf node in block 3
+ */
+#define FSHFS_TEST_DATA_HELLO_TXT_RECORD_INDEX		2
+#define FSHFS_TEST_DATA_ZFILE_TXT_RECORD_INDEX		5
+
 int fshfs_test_data_build_synthetic_hfsplus(
      uint8_t *image,
      size_t image_size );
+
+size_t fshfs_test_data_get_catalog_record_data_offset(
+        const uint8_t *image,
+        int record_index );
+
+int fshfs_test_data_build_btree_node(
+     uint8_t *data,
+     size_t data_size,
+     uint8_t node_type,
+     const uint8_t *first_record,
+     size_t first_record_size,
+     const uint8_t *second_record,
+     size_t second_record_size,
+     size_t *node_size );
+
+int fshfs_test_data_write_file(
+     const system_character_t *filename,
+     const uint8_t *data,
+     size_t data_size,
+     libcerror_error_t **error );
 
 int fshfs_test_data_write_synthetic_hfsplus_file(
      const system_character_t *filename,

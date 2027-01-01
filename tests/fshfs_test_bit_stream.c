@@ -656,6 +656,124 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libfshfs_bit_stream_get_value function with front to back storage
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_bit_stream_get_value_front_to_back(
+     void )
+{
+	uint8_t data[ 8 ]                 = { 0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc, 0xde, 0xf0 };
+
+	libcerror_error_t *error          = NULL;
+	libfshfs_bit_stream_t *bit_stream = NULL;
+	uint32_t value_32bit              = 0;
+	int result                        = 0;
+
+	/* Initialize test
+	 */
+	result = libfshfs_bit_stream_initialize(
+	          &bit_stream,
+	          data,
+	          8,
+	          0,
+	          LIBFSHFS_BIT_STREAM_STORAGE_TYPE_BYTE_FRONT_TO_BACK,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_bit_stream_get_value(
+	          bit_stream,
+	          4,
+	          &value_32bit,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_UINT32(
+	 "value_32bit",
+	 value_32bit,
+	 (uint32_t) 0x00000001UL );
+
+	result = libfshfs_bit_stream_get_value(
+	          bit_stream,
+	          8,
+	          &value_32bit,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_UINT32(
+	 "value_32bit",
+	 value_32bit,
+	 (uint32_t) 0x00000023UL );
+
+	result = libfshfs_bit_stream_get_value(
+	          bit_stream,
+	          32,
+	          &value_32bit,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_UINT32(
+	 "value_32bit",
+	 value_32bit,
+	 (uint32_t) 0x456789abUL );
+
+	result = libfshfs_bit_stream_get_value(
+	          bit_stream,
+	          20,
+	          &value_32bit,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_UINT32(
+	 "value_32bit",
+	 value_32bit,
+	 (uint32_t) 0x000cdef0UL );
+
+	result = libfshfs_bit_stream_free(
+	          &bit_stream,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( bit_stream != NULL )
+	{
+		libfshfs_bit_stream_free(
+		 &bit_stream,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
 /* The main program
@@ -694,6 +812,10 @@ int main(
 	FSHFS_TEST_RUN(
 	 "libfshfs_bit_stream_get_value",
 	 fshfs_test_bit_stream_get_value );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_bit_stream_get_value_front_to_back",
+	 fshfs_test_bit_stream_get_value_front_to_back );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 

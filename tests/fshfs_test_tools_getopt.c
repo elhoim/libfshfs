@@ -512,6 +512,101 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the fshfstools_getopt_usage_fprint function with an argument name that is longer than a line
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_tools_getopt_usage_fprint_long_name(
+     void )
+{
+	const fshfstools_option_t options[ 2 ] = {
+		{ 'v', NULL, "verbose" },
+		{ 0, "a_very_long_argument_name_that_does_not_fit_on_the_usage_line_and_hence_is_wrapped_0123456789", "the source" } };
+	char line[ 512 ];
+
+	FILE *stream = NULL;
+	int found    = 0;
+	int result   = 0;
+
+	stream = file_stream_open(
+	          "fshfs_test_tools_getopt_long_name.log",
+	          "w" );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "stream",
+	 stream );
+
+	fshfstools_getopt_usage_fprint(
+	 stream,
+	 "fshfstest",
+	 "Description.",
+	 options,
+	 2 );
+
+	result = file_stream_close(
+	          stream );
+
+	stream = NULL;
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	stream = file_stream_open(
+	          "fshfs_test_tools_getopt_long_name.log",
+	          "r" );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "stream",
+	 stream );
+
+	/* The argument name is printed on a new, indented, line
+	 */
+	while( fgets(
+	        line,
+	        512,
+	        stream ) != NULL )
+	{
+		if( ( line[ 0 ] == ' ' )
+		 && ( strstr(
+		       line,
+		       " a_very_long_argument_name" ) != NULL ) )
+		{
+			found = 1;
+		}
+	}
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "found",
+	 found,
+	 1 );
+
+	result = file_stream_close(
+	          stream );
+
+	stream = NULL;
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	remove(
+	 "fshfs_test_tools_getopt_long_name.log" );
+
+	return( 1 );
+
+on_error:
+	if( stream != NULL )
+	{
+		file_stream_close(
+		 stream );
+	}
+	remove(
+	 "fshfs_test_tools_getopt_long_name.log" );
+
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -538,6 +633,10 @@ int main(
 	FSHFS_TEST_RUN(
 	 "fshfstools_getopt_usage_fprint",
 	 fshfs_test_tools_getopt_usage_fprint );
+
+	FSHFS_TEST_RUN(
+	 "fshfstools_getopt_usage_fprint_long_name",
+	 fshfs_test_tools_getopt_usage_fprint_long_name );
 
 	return( EXIT_SUCCESS );
 

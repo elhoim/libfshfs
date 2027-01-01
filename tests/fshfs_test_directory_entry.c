@@ -2823,6 +2823,304 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libfshfs_directory_entry functions with a HFS file record
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_directory_entry_hfs_file_record_values(
+     void )
+{
+	uint8_t name[ 2 ]                           = { 0, 'a' };
+
+	libcerror_error_t *error                    = NULL;
+	libfshfs_directory_entry_t *directory_entry = NULL;
+	libfshfs_file_record_t *file_record         = NULL;
+	uint32_t value_32bit                        = 0;
+	uint16_t flags                              = 0;
+	int result                                  = 0;
+
+	/* Initialize test
+	 */
+	result = libfshfs_directory_entry_initialize(
+	          &directory_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test setting an invalid name
+	 */
+	result = libfshfs_directory_entry_set_name(
+	          directory_entry,
+	          NULL,
+	          8,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test setting a name with an unsupported codepage
+	 */
+	result = libfshfs_directory_entry_set_name(
+	          directory_entry,
+	          name,
+	          2,
+	          LIBUNA_CODEPAGE_UTF8,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_file_record_initialize(
+	          &file_record,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	file_record->flags             = 0x0001;
+	file_record->creation_time     = 1;
+	file_record->modification_time = 2;
+	file_record->backup_time       = 3;
+
+	result = libfshfs_directory_entry_set_catalog_record(
+	          directory_entry,
+	          LIBFSHFS_RECORD_TYPE_HFS_FILE_RECORD,
+	          (intptr_t *) file_record,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	file_record = NULL;
+
+	/* Test retrieving the values of the file record
+	 */
+	result = libfshfs_directory_entry_get_flags(
+	          directory_entry,
+	          &flags,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_UINT16(
+	 "flags",
+	 flags,
+	 0x0001 );
+
+	result = libfshfs_directory_entry_get_creation_time(
+	          directory_entry,
+	          &value_32bit,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_UINT32(
+	 "value_32bit",
+	 value_32bit,
+	 1 );
+
+	result = libfshfs_directory_entry_get_modification_time(
+	          directory_entry,
+	          &value_32bit,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_UINT32(
+	 "value_32bit",
+	 value_32bit,
+	 2 );
+
+	result = libfshfs_directory_entry_get_backup_time(
+	          directory_entry,
+	          &value_32bit,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_UINT32(
+	 "value_32bit",
+	 value_32bit,
+	 3 );
+
+	result = libfshfs_directory_entry_free(
+	          &directory_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_record != NULL )
+	{
+		libfshfs_file_record_free(
+		 &file_record,
+		 NULL );
+	}
+	if( directory_entry != NULL )
+	{
+		libfshfs_directory_entry_free(
+		 &directory_entry,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libfshfs_directory_entry functions without a catalog record
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_directory_entry_missing_catalog_record(
+     void )
+{
+	libcerror_error_t *error                    = NULL;
+	libfshfs_directory_entry_t *directory_entry = NULL;
+	libfshfs_fork_descriptor_t *fork_descriptor = NULL;
+	uint32_t link_reference                     = 0;
+	uint16_t flags                              = 0;
+	int result                                  = 0;
+
+	/* Initialize test
+	 */
+	result = libfshfs_directory_entry_initialize(
+	          &directory_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* A file record type without a catalog record
+	 */
+	directory_entry->record_type = LIBFSHFS_RECORD_TYPE_HFSPLUS_FILE_RECORD;
+
+	result = libfshfs_directory_entry_get_flags(
+	          directory_entry,
+	          &flags,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_directory_entry_get_link_reference(
+	          directory_entry,
+	          &link_reference,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_directory_entry_get_resource_fork_descriptor(
+	          directory_entry,
+	          &fork_descriptor,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "fork_descriptor",
+	 fork_descriptor );
+
+	result = libfshfs_directory_entry_free(
+	          &directory_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( directory_entry != NULL )
+	{
+		libfshfs_directory_entry_free(
+		 &directory_entry,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
 /* The main program
@@ -3065,6 +3363,15 @@ int main(
 	 error );
 
 #endif /* !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) */
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_directory_entry_hfs_file_record_values",
+	 fshfs_test_directory_entry_hfs_file_record_values );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_directory_entry_missing_catalog_record",
+	 fshfs_test_directory_entry_missing_catalog_record );
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
 	return( EXIT_SUCCESS );

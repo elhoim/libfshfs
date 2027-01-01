@@ -1211,6 +1211,113 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libfshfs_allocation_block_stream_initialize_from_fork_descriptor function with an extent that is out of bounds
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_allocation_block_stream_out_of_bounds_extent(
+     void )
+{
+	libcerror_error_t *error                    = NULL;
+	libfdata_stream_t *data_stream              = NULL;
+	libfshfs_fork_descriptor_t *fork_descriptor = NULL;
+	libfshfs_io_handle_t *io_handle             = NULL;
+	int result                                  = 0;
+
+	/* Initialize test
+	 */
+	result = libfshfs_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_fork_descriptor_initialize(
+	          &fork_descriptor,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test an extent of which the offset does not fit in 63 bits
+	 */
+	io_handle->block_size              = 0xffffffffUL;
+	fork_descriptor->extents[ 0 ][ 0 ] = 0xffffffffUL;
+	fork_descriptor->extents[ 0 ][ 1 ] = 1;
+
+	result = libfshfs_allocation_block_stream_initialize_from_fork_descriptor(
+	          &data_stream,
+	          io_handle,
+	          fork_descriptor,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "data_stream",
+	 data_stream );
+
+	result = libfshfs_fork_descriptor_free(
+	          &fork_descriptor,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( data_stream != NULL )
+	{
+		libfdata_stream_free(
+		 &data_stream,
+		 NULL );
+	}
+	if( fork_descriptor != NULL )
+	{
+		libfshfs_fork_descriptor_free(
+		 &fork_descriptor,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libfshfs_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
 /* The main program
@@ -1245,6 +1352,10 @@ int main(
 	FSHFS_TEST_RUN(
 	 "libfshfs_allocation_block_stream_initialize_from_compressed_stream",
 	 fshfs_test_allocation_block_stream_initialize_from_compressed_stream );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_allocation_block_stream_out_of_bounds_extent",
+	 fshfs_test_allocation_block_stream_out_of_bounds_extent );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 

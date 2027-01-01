@@ -429,6 +429,75 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libfshfs_btree_node_descriptor_read_data function with a level that is out of bounds
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_btree_node_descriptor_read_data_invalid_level(
+     void )
+{
+	/* A node descriptor with a level of 9
+	 */
+	uint8_t data[ 14 ]                                      = { 0, 0, 0, 0, 0, 0, 0, 0, 0x00, 9, 0, 0, 0, 0 };
+
+	libcerror_error_t *error                                = NULL;
+	libfshfs_btree_node_descriptor_t *btree_node_descriptor = NULL;
+	int result                                              = 0;
+
+	/* Initialize test
+	 */
+	result = libfshfs_btree_node_descriptor_initialize(
+	          &btree_node_descriptor,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_btree_node_descriptor_read_data(
+	          btree_node_descriptor,
+	          data,
+	          14,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_btree_node_descriptor_free(
+	          &btree_node_descriptor,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( btree_node_descriptor != NULL )
+	{
+		libfshfs_btree_node_descriptor_free(
+		 &btree_node_descriptor,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
 /* The main program
@@ -459,6 +528,10 @@ int main(
 	FSHFS_TEST_RUN(
 	 "libfshfs_btree_node_descriptor_read_data",
 	 fshfs_test_btree_node_descriptor_read_data );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_btree_node_descriptor_read_data_invalid_level",
+	 fshfs_test_btree_node_descriptor_read_data_invalid_level );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 

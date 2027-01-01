@@ -22,12 +22,14 @@
 #include <common.h>
 #include <file_stream.h>
 #include <memory.h>
+#include <narrow_string.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
 #include <stdlib.h>
 #endif
 
+#include "fshfs_test_data.h"
 #include "fshfs_test_functions.h"
 #include "fshfs_test_libbfio.h"
 #include "fshfs_test_libcerror.h"
@@ -35,6 +37,7 @@
 #include "fshfs_test_libuna.h"
 #include "fshfs_test_macros.h"
 #include "fshfs_test_memory.h"
+#include "fshfs_test_rwlock.h"
 #include "fshfs_test_unused.h"
 
 #include "../libfshfs/libfshfs_attribute_record.h"
@@ -42,11 +45,25 @@
 #include "../libfshfs/libfshfs_definitions.h"
 #include "../libfshfs/libfshfs_directory_entry.h"
 #include "../libfshfs/libfshfs_directory_record.h"
+#include "../libfshfs/libfshfs_extended_attribute.h"
+#include "../libfshfs/libfshfs_extent.h"
 #include "../libfshfs/libfshfs_file_entry.h"
 #include "../libfshfs/libfshfs_file_record.h"
 #include "../libfshfs/libfshfs_file_system.h"
+#include "../libfshfs/libfshfs_fork_descriptor.h"
 #include "../libfshfs/libfshfs_io_handle.h"
 #include "../libfshfs/libfshfs_libcdata.h"
+
+#if !defined( LIBFSHFS_HAVE_BFIO )
+
+LIBFSHFS_EXTERN \
+int libfshfs_volume_open_file_io_handle(
+     libfshfs_volume_t *volume,
+     libbfio_handle_t *file_io_handle,
+     int access_flags,
+     libfshfs_error_t **error );
+
+#endif /* !defined( LIBFSHFS_HAVE_BFIO ) */
 
 uint8_t fshfs_test_file_entry_record_data1[ 248 ] = {
 	0x00, 0x02, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x5e, 0xc9, 0xd3, 0xe6, 0x1f,
@@ -5200,6 +5217,2599 @@ on_error:
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
+#if defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT )
+
+/* The operations used to test failing functions
+ */
+enum FSHFS_TEST_FILE_ENTRY_OPERATIONS
+{
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_IDENTIFIER,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_PARENT_IDENTIFIER,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_LINK_IDENTIFIER,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_CREATION_TIME,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_MODIFICATION_TIME,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_ENTRY_MODIFICATION_TIME,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_ACCESS_TIME,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_BACKUP_TIME,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_NUMBER_OF_LINKS,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_OWNER_IDENTIFIER,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_GROUP_IDENTIFIER,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_DEVICE_IDENTIFIER,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_ADDED_TIME,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_FILE_MODE,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_DEVICE_NUMBER,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_PARENT_FILE_ENTRY,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF8_NAME_SIZE,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF8_NAME,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF8_SYMBOLIC_LINK_TARGET_SIZE,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF8_SYMBOLIC_LINK_TARGET,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF16_NAME_SIZE,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF16_NAME,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF16_SYMBOLIC_LINK_TARGET_SIZE,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF16_SYMBOLIC_LINK_TARGET,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_HAS_RESOURCE_FORK,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_RESOURCE_FORK,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_NUMBER_OF_EXTENDED_ATTRIBUTES,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_EXTENDED_ATTRIBUTE_BY_INDEX,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_HAS_EXTENDED_ATTRIBUTE_BY_UTF8_NAME,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_HAS_EXTENDED_ATTRIBUTE_BY_UTF16_NAME,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_EXTENDED_ATTRIBUTE_BY_UTF8_NAME,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_EXTENDED_ATTRIBUTE_BY_UTF16_NAME,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_NUMBER_OF_SUB_FILE_ENTRIES,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_SUB_FILE_ENTRY_BY_INDEX,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_SUB_FILE_ENTRY_BY_UTF8_NAME,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_SUB_FILE_ENTRY_BY_UTF16_NAME,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_READ_BUFFER,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_READ_BUFFER_AT_OFFSET,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_SEEK_OFFSET,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_OFFSET,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_SIZE,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_NUMBER_OF_EXTENTS,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_GET_EXTENT_BY_INDEX,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_READ_BUFFER,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_READ_BUFFER_AT_OFFSET,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_SEEK_OFFSET,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_GET_OFFSET,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_GET_SIZE,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_GET_NUMBER_OF_EXTENTS,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_GET_EXTENT_BY_INDEX,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_UTF8_NAME_SIZE,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_UTF8_NAME,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_UTF16_NAME_SIZE,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_UTF16_NAME,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_READ_BUFFER,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_READ_BUFFER_AT_OFFSET,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_SEEK_OFFSET,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_OFFSET,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_SIZE,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_NUMBER_OF_EXTENTS,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_EXTENT_BY_INDEX,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_FREE_FILE_ENTRY,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_FREE_DATA_STREAM,
+	FSHFS_TEST_FILE_ENTRY_OPERATION_FREE_EXTENDED_ATTRIBUTE
+};
+
+typedef struct fshfs_test_file_entry_context fshfs_test_file_entry_context_t;
+
+struct fshfs_test_file_entry_context
+{
+	/* The file IO handle
+	 */
+	libbfio_handle_t *file_io_handle;
+
+	/* The volume
+	 */
+	libfshfs_volume_t *volume;
+
+	/* The file entry
+	 */
+	libfshfs_file_entry_t *file_entry;
+
+	/* The resource fork data stream
+	 */
+	libfshfs_data_stream_t *data_stream;
+
+	/* The extended attribute
+	 */
+	libfshfs_extended_attribute_t *extended_attribute;
+
+	/* The file entry returned by an operation
+	 */
+	libfshfs_file_entry_t *other_file_entry;
+};
+
+typedef struct fshfs_test_file_entry_operation_values fshfs_test_file_entry_operation_values_t;
+
+struct fshfs_test_file_entry_operation_values
+{
+	/* The path of the file entry
+	 */
+	const char *path;
+
+	/* The operation
+	 */
+	int operation;
+
+	/* The expected result if no function fails
+	 */
+	int expected_result;
+
+	/* The expected value if no function fails
+	 */
+	uint64_t expected_value;
+};
+
+/* Closes a test context
+ * Returns 1 if successful or -1 on error
+ */
+static int fshfs_test_file_entry_context_close(
+            fshfs_test_file_entry_context_t *context )
+{
+	int result = 1;
+
+	if( context->other_file_entry != NULL )
+	{
+		if( libfshfs_file_entry_free(
+		     &( context->other_file_entry ),
+		     NULL ) != 1 )
+		{
+			result = -1;
+		}
+	}
+	if( context->data_stream != NULL )
+	{
+		if( libfshfs_data_stream_free(
+		     &( context->data_stream ),
+		     NULL ) != 1 )
+		{
+			result = -1;
+		}
+	}
+	if( context->extended_attribute != NULL )
+	{
+		if( libfshfs_extended_attribute_free(
+		     &( context->extended_attribute ),
+		     NULL ) != 1 )
+		{
+			result = -1;
+		}
+	}
+	if( context->file_entry != NULL )
+	{
+		if( libfshfs_file_entry_free(
+		     &( context->file_entry ),
+		     NULL ) != 1 )
+		{
+			result = -1;
+		}
+	}
+	if( context->volume != NULL )
+	{
+		if( libfshfs_volume_free(
+		     &( context->volume ),
+		     NULL ) != 1 )
+		{
+			result = -1;
+		}
+	}
+	if( context->file_io_handle != NULL )
+	{
+		if( fshfs_test_close_file_io_handle(
+		     &( context->file_io_handle ),
+		     NULL ) != 0 )
+		{
+			result = -1;
+		}
+	}
+	return( result );
+}
+
+/* Opens a test context and prepares the values needed by the operation
+ * Returns 1 if successful or -1 on error
+ */
+static int fshfs_test_file_entry_context_open(
+            fshfs_test_file_entry_context_t *context,
+            uint8_t *image,
+            const fshfs_test_file_entry_operation_values_t *operation_values,
+            libcerror_error_t **error )
+{
+	const char *attribute_name = NULL;
+	size64_t size              = 0;
+	size_t string_size         = 0;
+	int number_of_values       = 0;
+
+	if( fshfs_test_open_file_io_handle(
+	     &( context->file_io_handle ),
+	     image,
+	     FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE,
+	     error ) != 1 )
+	{
+		return( -1 );
+	}
+	if( libfshfs_volume_initialize(
+	     &( context->volume ),
+	     error ) != 1 )
+	{
+		return( -1 );
+	}
+	if( libfshfs_volume_open_file_io_handle(
+	     context->volume,
+	     context->file_io_handle,
+	     LIBFSHFS_OPEN_READ,
+	     error ) != 1 )
+	{
+		return( -1 );
+	}
+	if( libfshfs_volume_get_file_entry_by_utf8_path(
+	     context->volume,
+	     (uint8_t *) operation_values->path,
+	     narrow_string_length(
+	      operation_values->path ),
+	     &( context->file_entry ),
+	     error ) != 1 )
+	{
+		return( -1 );
+	}
+	if( ( operation_values->operation >= FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_READ_BUFFER )
+	 && ( operation_values->operation <= FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_GET_EXTENT_BY_INDEX ) )
+	{
+		if( libfshfs_file_entry_get_resource_fork(
+		     context->file_entry,
+		     &( context->data_stream ),
+		     error ) != 1 )
+		{
+			return( -1 );
+		}
+	}
+	else if( operation_values->operation == FSHFS_TEST_FILE_ENTRY_OPERATION_FREE_FILE_ENTRY )
+	{
+		/* Populate the values that are cached by the file entry, some of which
+		 * do not apply to the type of the file entry
+		 */
+		libfshfs_file_entry_get_size(
+		 context->file_entry,
+		 &size,
+		 NULL );
+
+		libfshfs_file_entry_get_number_of_extents(
+		 context->file_entry,
+		 &number_of_values,
+		 NULL );
+
+		libfshfs_file_entry_get_number_of_extended_attributes(
+		 context->file_entry,
+		 &number_of_values,
+		 NULL );
+
+		libfshfs_file_entry_get_number_of_sub_file_entries(
+		 context->file_entry,
+		 &number_of_values,
+		 NULL );
+
+		libfshfs_file_entry_get_utf8_symbolic_link_target_size(
+		 context->file_entry,
+		 &string_size,
+		 NULL );
+
+		libfshfs_file_entry_seek_offset(
+		 context->file_entry,
+		 0,
+		 SEEK_SET,
+		 NULL );
+	}
+	else if( operation_values->operation == FSHFS_TEST_FILE_ENTRY_OPERATION_FREE_DATA_STREAM )
+	{
+		if( libfshfs_file_entry_get_resource_fork(
+		     context->file_entry,
+		     &( context->data_stream ),
+		     error ) != 1 )
+		{
+			return( -1 );
+		}
+	}
+	else if( operation_values->operation >= FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_UTF8_NAME_SIZE )
+	{
+		/* Inline data has no extents, so use it to test the extent functions
+		 */
+		if( ( operation_values->operation == FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_NUMBER_OF_EXTENTS )
+		 || ( operation_values->operation == FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_EXTENT_BY_INDEX ) )
+		{
+			attribute_name = "user.inline";
+		}
+		else
+		{
+			attribute_name = "user.fork";
+		}
+		if( libfshfs_file_entry_get_extended_attribute_by_utf8_name(
+		     context->file_entry,
+		     (uint8_t *) attribute_name,
+		     narrow_string_length(
+		      attribute_name ),
+		     &( context->extended_attribute ),
+		     error ) != 1 )
+		{
+			return( -1 );
+		}
+		if( operation_values->operation == FSHFS_TEST_FILE_ENTRY_OPERATION_FREE_EXTENDED_ATTRIBUTE )
+		{
+			/* Create the data stream of the extended attribute
+			 */
+			if( libfshfs_extended_attribute_seek_offset(
+			     context->extended_attribute,
+			     0,
+			     SEEK_SET,
+			     error ) == -1 )
+			{
+				return( -1 );
+			}
+		}
+	}
+	return( 1 );
+}
+
+/* Runs a single operation
+ * Returns the result of the operation or -2 if an object was returned on error
+ */
+static int fshfs_test_file_entry_run_operation(
+            fshfs_test_file_entry_context_t *context,
+            int operation,
+            uint64_t *value,
+            libcerror_error_t **error )
+{
+	uint16_t utf16_attribute_name[ 11 ] = { 'u', 's', 'e', 'r', '.', 'i', 'n', 'l', 'i', 'n', 'e' };
+	uint16_t utf16_file_name[ 10 ]      = { 'n', 'e', 's', 't', 'e', 'd', '.', 't', 'x', 't' };
+	uint16_t utf16_string[ 64 ]         = { 0 };
+	uint8_t utf8_string[ 64 ]           = { 0 };
+	uint8_t buffer[ 16 ]                = { 0 };
+	size64_t size                       = 0;
+	size_t string_size                  = 0;
+	ssize_t read_count                  = 0;
+	off64_t offset                      = 0;
+	int32_t value_signed_32bit          = 0;
+	uint32_t minor_number               = 0;
+	uint32_t value_32bit                = 0;
+	uint16_t value_16bit                = 0;
+	int result                          = 0;
+	int value_int                       = 0;
+
+	*value = 0;
+
+	switch( operation )
+	{
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_IDENTIFIER:
+			result = libfshfs_file_entry_get_identifier(
+			          context->file_entry,
+			          &value_32bit,
+			          error );
+
+			*value = value_32bit;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_PARENT_IDENTIFIER:
+			result = libfshfs_file_entry_get_parent_identifier(
+			          context->file_entry,
+			          &value_32bit,
+			          error );
+
+			*value = value_32bit;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_LINK_IDENTIFIER:
+			result = libfshfs_file_entry_get_link_identifier(
+			          context->file_entry,
+			          &value_32bit,
+			          error );
+
+			*value = value_32bit;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_CREATION_TIME:
+			result = libfshfs_file_entry_get_creation_time(
+			          context->file_entry,
+			          &value_32bit,
+			          error );
+
+			*value = value_32bit;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_MODIFICATION_TIME:
+			result = libfshfs_file_entry_get_modification_time(
+			          context->file_entry,
+			          &value_32bit,
+			          error );
+
+			*value = value_32bit;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_ENTRY_MODIFICATION_TIME:
+			result = libfshfs_file_entry_get_entry_modification_time(
+			          context->file_entry,
+			          &value_32bit,
+			          error );
+
+			*value = value_32bit;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_ACCESS_TIME:
+			result = libfshfs_file_entry_get_access_time(
+			          context->file_entry,
+			          &value_32bit,
+			          error );
+
+			*value = value_32bit;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_BACKUP_TIME:
+			result = libfshfs_file_entry_get_backup_time(
+			          context->file_entry,
+			          &value_32bit,
+			          error );
+
+			*value = value_32bit;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_NUMBER_OF_LINKS:
+			result = libfshfs_file_entry_get_number_of_links(
+			          context->file_entry,
+			          &value_32bit,
+			          error );
+
+			*value = value_32bit;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_OWNER_IDENTIFIER:
+			result = libfshfs_file_entry_get_owner_identifier(
+			          context->file_entry,
+			          &value_32bit,
+			          error );
+
+			*value = value_32bit;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_GROUP_IDENTIFIER:
+			result = libfshfs_file_entry_get_group_identifier(
+			          context->file_entry,
+			          &value_32bit,
+			          error );
+
+			*value = value_32bit;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_DEVICE_IDENTIFIER:
+			result = libfshfs_file_entry_get_device_identifier(
+			          context->file_entry,
+			          &value_32bit,
+			          error );
+
+			*value = value_32bit;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_ADDED_TIME:
+			result = libfshfs_file_entry_get_added_time(
+			          context->file_entry,
+			          &value_signed_32bit,
+			          error );
+
+			*value = (uint64_t) value_signed_32bit;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_FILE_MODE:
+			result = libfshfs_file_entry_get_file_mode(
+			          context->file_entry,
+			          &value_16bit,
+			          error );
+
+			*value = value_16bit;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_DEVICE_NUMBER:
+			result = libfshfs_file_entry_get_device_number(
+			          context->file_entry,
+			          &value_32bit,
+			          &minor_number,
+			          error );
+
+			*value = value_32bit;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_PARENT_FILE_ENTRY:
+			result = libfshfs_file_entry_get_parent_file_entry(
+			          context->file_entry,
+			          &( context->other_file_entry ),
+			          error );
+
+			if( context->other_file_entry != NULL )
+			{
+				/* An object must not be returned on error
+				 */
+				if( result != 1 )
+				{
+					result = -2;
+				}
+				*value = 1;
+			}
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF8_NAME_SIZE:
+			result = libfshfs_file_entry_get_utf8_name_size(
+			          context->file_entry,
+			          &string_size,
+			          error );
+
+			*value = (uint64_t) string_size;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF8_NAME:
+			result = libfshfs_file_entry_get_utf8_name(
+			          context->file_entry,
+			          utf8_string,
+			          64,
+			          error );
+
+			*value = utf8_string[ 0 ];
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF8_SYMBOLIC_LINK_TARGET_SIZE:
+			result = libfshfs_file_entry_get_utf8_symbolic_link_target_size(
+			          context->file_entry,
+			          &string_size,
+			          error );
+
+			*value = (uint64_t) string_size;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF8_SYMBOLIC_LINK_TARGET:
+			result = libfshfs_file_entry_get_utf8_symbolic_link_target(
+			          context->file_entry,
+			          utf8_string,
+			          64,
+			          error );
+
+			*value = utf8_string[ 0 ];
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF16_NAME_SIZE:
+			result = libfshfs_file_entry_get_utf16_name_size(
+			          context->file_entry,
+			          &string_size,
+			          error );
+
+			*value = (uint64_t) string_size;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF16_NAME:
+			result = libfshfs_file_entry_get_utf16_name(
+			          context->file_entry,
+			          utf16_string,
+			          64,
+			          error );
+
+			*value = utf16_string[ 0 ];
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF16_SYMBOLIC_LINK_TARGET_SIZE:
+			result = libfshfs_file_entry_get_utf16_symbolic_link_target_size(
+			          context->file_entry,
+			          &string_size,
+			          error );
+
+			*value = (uint64_t) string_size;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF16_SYMBOLIC_LINK_TARGET:
+			result = libfshfs_file_entry_get_utf16_symbolic_link_target(
+			          context->file_entry,
+			          utf16_string,
+			          64,
+			          error );
+
+			*value = utf16_string[ 0 ];
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_HAS_RESOURCE_FORK:
+			result = libfshfs_file_entry_has_resource_fork(
+			          context->file_entry,
+			          error );
+
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_RESOURCE_FORK:
+			result = libfshfs_file_entry_get_resource_fork(
+			          context->file_entry,
+			          &( context->data_stream ),
+			          error );
+
+			if( context->data_stream != NULL )
+			{
+				/* An object must not be returned on error
+				 */
+				if( result != 1 )
+				{
+					result = -2;
+				}
+				*value = 1;
+			}
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_NUMBER_OF_EXTENDED_ATTRIBUTES:
+			result = libfshfs_file_entry_get_number_of_extended_attributes(
+			          context->file_entry,
+			          &value_int,
+			          error );
+
+			*value = (uint64_t) value_int;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_EXTENDED_ATTRIBUTE_BY_INDEX:
+			result = libfshfs_file_entry_get_extended_attribute_by_index(
+			          context->file_entry,
+			          0,
+			          &( context->extended_attribute ),
+			          error );
+
+			if( context->extended_attribute != NULL )
+			{
+				/* An object must not be returned on error
+				 */
+				if( result != 1 )
+				{
+					result = -2;
+				}
+				*value = 1;
+			}
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_HAS_EXTENDED_ATTRIBUTE_BY_UTF8_NAME:
+			result = libfshfs_file_entry_has_extended_attribute_by_utf8_name(
+			          context->file_entry,
+			          (uint8_t *) "user.inline",
+			          11,
+			          error );
+
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_HAS_EXTENDED_ATTRIBUTE_BY_UTF16_NAME:
+			result = libfshfs_file_entry_has_extended_attribute_by_utf16_name(
+			          context->file_entry,
+			          utf16_attribute_name,
+			          11,
+			          error );
+
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_EXTENDED_ATTRIBUTE_BY_UTF8_NAME:
+			result = libfshfs_file_entry_get_extended_attribute_by_utf8_name(
+			          context->file_entry,
+			          (uint8_t *) "user.inline",
+			          11,
+			          &( context->extended_attribute ),
+			          error );
+
+			if( context->extended_attribute != NULL )
+			{
+				/* An object must not be returned on error
+				 */
+				if( result != 1 )
+				{
+					result = -2;
+				}
+				*value = 1;
+			}
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_EXTENDED_ATTRIBUTE_BY_UTF16_NAME:
+			result = libfshfs_file_entry_get_extended_attribute_by_utf16_name(
+			          context->file_entry,
+			          utf16_attribute_name,
+			          11,
+			          &( context->extended_attribute ),
+			          error );
+
+			if( context->extended_attribute != NULL )
+			{
+				/* An object must not be returned on error
+				 */
+				if( result != 1 )
+				{
+					result = -2;
+				}
+				*value = 1;
+			}
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_NUMBER_OF_SUB_FILE_ENTRIES:
+			result = libfshfs_file_entry_get_number_of_sub_file_entries(
+			          context->file_entry,
+			          &value_int,
+			          error );
+
+			*value = (uint64_t) value_int;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_SUB_FILE_ENTRY_BY_INDEX:
+			result = libfshfs_file_entry_get_sub_file_entry_by_index(
+			          context->file_entry,
+			          0,
+			          &( context->other_file_entry ),
+			          error );
+
+			if( context->other_file_entry != NULL )
+			{
+				/* An object must not be returned on error
+				 */
+				if( result != 1 )
+				{
+					result = -2;
+				}
+				*value = 1;
+			}
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_SUB_FILE_ENTRY_BY_UTF8_NAME:
+			result = libfshfs_file_entry_get_sub_file_entry_by_utf8_name(
+			          context->file_entry,
+			          (uint8_t *) "nested.txt",
+			          10,
+			          &( context->other_file_entry ),
+			          error );
+
+			if( context->other_file_entry != NULL )
+			{
+				/* An object must not be returned on error
+				 */
+				if( result != 1 )
+				{
+					result = -2;
+				}
+				*value = 1;
+			}
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_SUB_FILE_ENTRY_BY_UTF16_NAME:
+			result = libfshfs_file_entry_get_sub_file_entry_by_utf16_name(
+			          context->file_entry,
+			          utf16_file_name,
+			          10,
+			          &( context->other_file_entry ),
+			          error );
+
+			if( context->other_file_entry != NULL )
+			{
+				/* An object must not be returned on error
+				 */
+				if( result != 1 )
+				{
+					result = -2;
+				}
+				*value = 1;
+			}
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_READ_BUFFER:
+			read_count = libfshfs_file_entry_read_buffer(
+			              context->file_entry,
+			              buffer,
+			              16,
+			              error );
+
+			*value = buffer[ 0 ];
+
+			result = ( read_count < 0 ) ? -1 : (int) read_count;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_READ_BUFFER_AT_OFFSET:
+			read_count = libfshfs_file_entry_read_buffer_at_offset(
+			              context->file_entry,
+			              buffer,
+			              16,
+			              1,
+			              error );
+
+			*value = buffer[ 0 ];
+
+			result = ( read_count < 0 ) ? -1 : (int) read_count;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_SEEK_OFFSET:
+			offset = libfshfs_file_entry_seek_offset(
+			              context->file_entry,
+			              2,
+			              SEEK_SET,
+			              error );
+
+			*value = (uint64_t) offset;
+
+			result = ( offset == -1 ) ? -1 : 1;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_OFFSET:
+			result = libfshfs_file_entry_get_offset(
+			          context->file_entry,
+			          &offset,
+			          error );
+
+			*value = (uint64_t) offset;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_SIZE:
+			result = libfshfs_file_entry_get_size(
+			          context->file_entry,
+			          &size,
+			          error );
+
+			*value = (uint64_t) size;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_NUMBER_OF_EXTENTS:
+			result = libfshfs_file_entry_get_number_of_extents(
+			          context->file_entry,
+			          &value_int,
+			          error );
+
+			*value = (uint64_t) value_int;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_GET_EXTENT_BY_INDEX:
+			result = libfshfs_file_entry_get_extent_by_index(
+			          context->file_entry,
+			          0,
+			          &offset,
+			          &size,
+			          &value_32bit,
+			          error );
+
+			*value = (uint64_t) offset;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_READ_BUFFER:
+			read_count = libfshfs_data_stream_read_buffer(
+			              context->data_stream,
+			              buffer,
+			              16,
+			              error );
+
+			*value = buffer[ 0 ];
+
+			result = ( read_count < 0 ) ? -1 : (int) read_count;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_READ_BUFFER_AT_OFFSET:
+			read_count = libfshfs_data_stream_read_buffer_at_offset(
+			              context->data_stream,
+			              buffer,
+			              16,
+			              1,
+			              error );
+
+			*value = buffer[ 0 ];
+
+			result = ( read_count < 0 ) ? -1 : (int) read_count;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_SEEK_OFFSET:
+			offset = libfshfs_data_stream_seek_offset(
+			              context->data_stream,
+			              2,
+			              SEEK_SET,
+			              error );
+
+			*value = (uint64_t) offset;
+
+			result = ( offset == -1 ) ? -1 : 1;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_GET_OFFSET:
+			result = libfshfs_data_stream_get_offset(
+			          context->data_stream,
+			          &offset,
+			          error );
+
+			*value = (uint64_t) offset;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_GET_SIZE:
+			result = libfshfs_data_stream_get_size(
+			          context->data_stream,
+			          &size,
+			          error );
+
+			*value = (uint64_t) size;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_GET_NUMBER_OF_EXTENTS:
+			result = libfshfs_data_stream_get_number_of_extents(
+			          context->data_stream,
+			          &value_int,
+			          error );
+
+			*value = (uint64_t) value_int;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_GET_EXTENT_BY_INDEX:
+			result = libfshfs_data_stream_get_extent_by_index(
+			          context->data_stream,
+			          0,
+			          &offset,
+			          &size,
+			          &value_32bit,
+			          error );
+
+			*value = (uint64_t) offset;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_UTF8_NAME_SIZE:
+			result = libfshfs_extended_attribute_get_utf8_name_size(
+			          context->extended_attribute,
+			          &string_size,
+			          error );
+
+			*value = (uint64_t) string_size;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_UTF8_NAME:
+			result = libfshfs_extended_attribute_get_utf8_name(
+			          context->extended_attribute,
+			          utf8_string,
+			          64,
+			          error );
+
+			*value = utf8_string[ 0 ];
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_UTF16_NAME_SIZE:
+			result = libfshfs_extended_attribute_get_utf16_name_size(
+			          context->extended_attribute,
+			          &string_size,
+			          error );
+
+			*value = (uint64_t) string_size;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_UTF16_NAME:
+			result = libfshfs_extended_attribute_get_utf16_name(
+			          context->extended_attribute,
+			          utf16_string,
+			          64,
+			          error );
+
+			*value = utf16_string[ 0 ];
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_READ_BUFFER:
+			read_count = libfshfs_extended_attribute_read_buffer(
+			              context->extended_attribute,
+			              buffer,
+			              16,
+			              error );
+
+			*value = buffer[ 0 ];
+
+			result = ( read_count < 0 ) ? -1 : (int) read_count;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_READ_BUFFER_AT_OFFSET:
+			read_count = libfshfs_extended_attribute_read_buffer_at_offset(
+			              context->extended_attribute,
+			              buffer,
+			              16,
+			              1,
+			              error );
+
+			*value = buffer[ 0 ];
+
+			result = ( read_count < 0 ) ? -1 : (int) read_count;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_SEEK_OFFSET:
+			offset = libfshfs_extended_attribute_seek_offset(
+			              context->extended_attribute,
+			              2,
+			              SEEK_SET,
+			              error );
+
+			*value = (uint64_t) offset;
+
+			result = ( offset == -1 ) ? -1 : 1;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_OFFSET:
+			result = libfshfs_extended_attribute_get_offset(
+			          context->extended_attribute,
+			          &offset,
+			          error );
+
+			*value = (uint64_t) offset;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_SIZE:
+			result = libfshfs_extended_attribute_get_size(
+			          context->extended_attribute,
+			          &size,
+			          error );
+
+			*value = (uint64_t) size;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_NUMBER_OF_EXTENTS:
+			result = libfshfs_extended_attribute_get_number_of_extents(
+			          context->extended_attribute,
+			          &value_int,
+			          error );
+
+			*value = (uint64_t) value_int;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_EXTENT_BY_INDEX:
+			result = libfshfs_extended_attribute_get_extent_by_index(
+			          context->extended_attribute,
+			          0,
+			          &offset,
+			          &size,
+			          &value_32bit,
+			          error );
+
+			*value = (uint64_t) offset;
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_FREE_FILE_ENTRY:
+			result = libfshfs_file_entry_free(
+			          &( context->file_entry ),
+			          error );
+
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_FREE_DATA_STREAM:
+			result = libfshfs_data_stream_free(
+			          &( context->data_stream ),
+			          error );
+
+			break;
+
+		case FSHFS_TEST_FILE_ENTRY_OPERATION_FREE_EXTENDED_ATTRIBUTE:
+			result = libfshfs_extended_attribute_free(
+			          &( context->extended_attribute ),
+			          error );
+
+			break;
+
+		default:
+			result = -2;
+
+			break;
+	}
+	return( result );
+}
+
+/* Runs operations without and with each of the functions they depend on failing
+ * Returns 1 if successful or 0 if not
+ */
+static int fshfs_test_file_entry_run_failing_operations(
+            uint8_t *image,
+            const fshfs_test_file_entry_operation_values_t *operation_values,
+            int number_of_operations )
+{
+	char backtrace[ 2048 ];
+
+	fshfs_test_file_entry_context_t context;
+
+	int *fault_counters[ 9 ];
+
+	libcerror_error_t *error = NULL;
+	void *memset_result      = NULL;
+	uint64_t value           = 0;
+	int attempt              = 0;
+	int fault_index          = 0;
+	int fault_was_used       = 0;
+	int number_of_faults     = 0;
+	int operation_index      = 0;
+	int result               = 0;
+
+	memset_result = memory_set(
+	                 &context,
+	                 0,
+	                 sizeof( fshfs_test_file_entry_context_t ) );
+
+	if( memset_result == NULL )
+	{
+		return( 0 );
+	}
+#if defined( HAVE_FSHFS_TEST_MEMORY )
+	fault_counters[ number_of_faults++ ] = &fshfs_test_malloc_attempts_before_fail;
+	fault_counters[ number_of_faults++ ] = &fshfs_test_memcpy_attempts_before_fail;
+	fault_counters[ number_of_faults++ ] = &fshfs_test_memset_attempts_before_fail;
+	fault_counters[ number_of_faults++ ] = &fshfs_test_realloc_attempts_before_fail;
+#endif
+#if defined( HAVE_FSHFS_TEST_RWLOCK )
+	fault_counters[ number_of_faults++ ] = &fshfs_test_pthread_rwlock_init_attempts_before_fail;
+	fault_counters[ number_of_faults++ ] = &fshfs_test_pthread_rwlock_destroy_attempts_before_fail;
+	fault_counters[ number_of_faults++ ] = &fshfs_test_pthread_rwlock_rdlock_attempts_before_fail;
+	fault_counters[ number_of_faults++ ] = &fshfs_test_pthread_rwlock_wrlock_attempts_before_fail;
+#if defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+	fault_counters[ number_of_faults++ ] = &fshfs_test_pthread_rwlock_unlock_attempts_before_fail;
+#endif
+#endif
+	for( operation_index = 0;
+	     operation_index < number_of_operations;
+	     operation_index++ )
+	{
+		/* Fault index -1 runs the operation without a failing function
+		 */
+		for( fault_index = -1;
+		     fault_index < number_of_faults;
+		     fault_index++ )
+		{
+			attempt = 0;
+
+			do
+			{
+				result = fshfs_test_file_entry_context_open(
+				          &context,
+				          image,
+				          &( operation_values[ operation_index ] ),
+				          &error );
+
+				FSHFS_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				fault_was_used = 0;
+
+				if( fault_index >= 0 )
+				{
+					*( fault_counters[ fault_index ] ) = attempt;
+				}
+				result = fshfs_test_file_entry_run_operation(
+				          &context,
+				          operation_values[ operation_index ].operation,
+				          &value,
+				          &error );
+
+				if( fault_index >= 0 )
+				{
+					fault_was_used = ( *( fault_counters[ fault_index ] ) == -1 );
+
+					*( fault_counters[ fault_index ] ) = -1;
+				}
+#if defined( HAVE_FSHFS_TEST_RWLOCK ) && defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+				/* The lock is released after the object has been created
+				 */
+				if( ( result == -2 )
+				 && ( fault_was_used != 0 )
+				 && ( fault_counters[ fault_index ] == &fshfs_test_pthread_rwlock_unlock_attempts_before_fail ) )
+				{
+					result = -1;
+				}
+#endif
+				backtrace[ 0 ] = 0;
+
+				if( error != NULL )
+				{
+					libcerror_error_backtrace_sprint(
+					 error,
+					 backtrace,
+					 2048 );
+				}
+				if( ( fault_was_used != 0 )
+				 && ( result != -1 )
+				 && ( strstr(
+				       backtrace,
+				       "unable to retrieve com.apple.decmpfs attribute record" ) != NULL ) )
+				{
+					/* A failure to look up the compression attribute is currently
+					 * not returned to the caller, hence the result is not checked
+					 */
+					libcerror_error_free(
+					 &error );
+				}
+				else if( fault_was_used != 0 )
+				{
+					FSHFS_TEST_ASSERT_EQUAL_INT(
+					 "result",
+					 result,
+					 -1 );
+
+					FSHFS_TEST_ASSERT_IS_NOT_NULL(
+					 "error",
+					 error );
+
+					libcerror_error_free(
+					 &error );
+				}
+				else
+				{
+					FSHFS_TEST_ASSERT_EQUAL_INT(
+					 "result",
+					 result,
+					 operation_values[ operation_index ].expected_result );
+
+					FSHFS_TEST_ASSERT_EQUAL_UINT64(
+					 "value",
+					 value,
+					 operation_values[ operation_index ].expected_value );
+
+					if( operation_values[ operation_index ].expected_result == -1 )
+					{
+						FSHFS_TEST_ASSERT_IS_NOT_NULL(
+						 "error",
+						 error );
+
+						libcerror_error_free(
+						 &error );
+					}
+					else
+					{
+						FSHFS_TEST_ASSERT_IS_NULL(
+						 "error",
+						 error );
+					}
+				}
+				result = fshfs_test_file_entry_context_close(
+				          &context );
+
+				FSHFS_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				attempt++;
+			}
+			while( fault_was_used != 0 );
+		}
+	}
+	return( 1 );
+
+on_error:
+	fprintf(
+	 stdout,
+	 "path: %s operation: %d fault: %d attempt: %d\n",
+	 operation_values[ operation_index ].path,
+	 operation_values[ operation_index ].operation,
+	 fault_index,
+	 attempt );
+
+	if( error != NULL )
+	{
+		FSHFS_TEST_FPRINT_ERROR( error )
+
+		libcerror_error_free(
+		 &error );
+	}
+	fshfs_test_file_entry_context_close(
+	 &context );
+
+	return( 0 );
+}
+
+/* Tests file entry functions while functions they depend on fail
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_file_entry_failing_functions(
+     void )
+{
+	fshfs_test_file_entry_operation_values_t operation_values[] = {
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_IDENTIFIER, 1, 16 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_PARENT_IDENTIFIER, 1, 2 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_LINK_IDENTIFIER, 0, 0 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_CREATION_TIME, 1, 0xd0000011UL },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_MODIFICATION_TIME, 1, 0xd0000012UL },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_ENTRY_MODIFICATION_TIME, 1, 0xd0000013UL },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_ACCESS_TIME, 1, 0xd0000014UL },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_BACKUP_TIME, 1, 0xd0000015UL },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_NUMBER_OF_LINKS, 1, 1 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_OWNER_IDENTIFIER, 1, 501 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_GROUP_IDENTIFIER, 1, 20 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_DEVICE_IDENTIFIER, 0, 0 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_ADDED_TIME, 1, 0x50000002UL },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_FILE_MODE, 1, 0x81a4 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_DEVICE_NUMBER, 0, 0 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_PARENT_FILE_ENTRY, 1, 1 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF8_NAME_SIZE, 1, 10 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF8_NAME, 1, 'h' },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF16_NAME_SIZE, 1, 10 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF16_NAME, 1, 'h' },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_HAS_RESOURCE_FORK, 1, 0 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_RESOURCE_FORK, 1, 1 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_NUMBER_OF_EXTENDED_ATTRIBUTES, 1, 2 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_EXTENDED_ATTRIBUTE_BY_INDEX, 1, 1 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_HAS_EXTENDED_ATTRIBUTE_BY_UTF8_NAME, 1, 0 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_HAS_EXTENDED_ATTRIBUTE_BY_UTF16_NAME, 1, 0 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_EXTENDED_ATTRIBUTE_BY_UTF8_NAME, 1, 1 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_EXTENDED_ATTRIBUTE_BY_UTF16_NAME, 1, 1 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_READ_BUFFER, 16, 'H' },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_READ_BUFFER_AT_OFFSET, 16, 'e' },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_SEEK_OFFSET, 1, 2 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_OFFSET, 1, 0 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_SIZE, 1, 4111 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_NUMBER_OF_EXTENTS, 1, 2 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_EXTENT_BY_INDEX, 1, 11 * 4096 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_READ_BUFFER, 13, 'R' },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_READ_BUFFER_AT_OFFSET, 12, 'e' },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_SEEK_OFFSET, 1, 2 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_GET_OFFSET, 1, 0 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_GET_SIZE, 1, 13 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_GET_NUMBER_OF_EXTENTS, 1, 1 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_DATA_STREAM_GET_EXTENT_BY_INDEX, 1, 14 * 4096 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_UTF8_NAME_SIZE, 1, 10 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_UTF8_NAME, 1, 'u' },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_UTF16_NAME_SIZE, 1, 10 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_UTF16_NAME, 1, 'u' },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_READ_BUFFER, 13, 'R' },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_READ_BUFFER_AT_OFFSET, 12, 'e' },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_SEEK_OFFSET, 1, 2 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_OFFSET, 1, 0 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_SIZE, 1, 13 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_NUMBER_OF_EXTENTS, 1, 0 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_EXTENDED_ATTRIBUTE_GET_EXTENT_BY_INDEX, -1, 0 },
+		{ "/link.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF8_SYMBOLIC_LINK_TARGET_SIZE, 1, 11 },
+		{ "/link.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF8_SYMBOLIC_LINK_TARGET, 1, '/' },
+		{ "/link.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF16_SYMBOLIC_LINK_TARGET_SIZE, 1, 11 },
+		{ "/link.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF16_SYMBOLIC_LINK_TARGET, 1, '/' },
+		{ "/link.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_SIZE, 1, 10 },
+		{ "/link.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_FILE_MODE, 1, 0xa1ff },
+		{ "/zfile.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_SIZE, 1, 11 },
+		{ "/zfile.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_READ_BUFFER, 11, 'C' },
+		{ "/zfile.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_READ_BUFFER_AT_OFFSET, 10, 'o' },
+		{ "/zfile.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_SEEK_OFFSET, 1, 2 },
+		{ "/zfile.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_NUMBER_OF_EXTENDED_ATTRIBUTES, 1, 1 },
+		{ "/zfile.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_HAS_RESOURCE_FORK, 0, 0 },
+		{ "/zfile.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_EXTENDED_ATTRIBUTE_BY_INDEX, 1, 1 },
+		{ "/subdir", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_NUMBER_OF_SUB_FILE_ENTRIES, 1, 1 },
+		{ "/subdir", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_SUB_FILE_ENTRY_BY_INDEX, 1, 1 },
+		{ "/subdir", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_SUB_FILE_ENTRY_BY_UTF8_NAME, 1, 1 },
+		{ "/subdir", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_SUB_FILE_ENTRY_BY_UTF16_NAME, 1, 1 },
+		{ "/subdir", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_PARENT_FILE_ENTRY, 1, 1 },
+		{ "/subdir", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_NUMBER_OF_EXTENDED_ATTRIBUTES, 1, 0 },
+		{ "/subdir", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF8_NAME, 1, 's' },
+		{ "/", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_NUMBER_OF_SUB_FILE_ENTRIES, 1, 4 },
+		{ "/", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_SUB_FILE_ENTRY_BY_INDEX, 1, 1 },
+		{ "/", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_UTF8_NAME_SIZE, 1, 8 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_FREE_FILE_ENTRY, 1, 0 },
+		{ "/link.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_FREE_FILE_ENTRY, 1, 0 },
+		{ "/zfile.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_FREE_FILE_ENTRY, 1, 0 },
+		{ "/subdir", FSHFS_TEST_FILE_ENTRY_OPERATION_FREE_FILE_ENTRY, 1, 0 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_FREE_DATA_STREAM, 1, 0 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_FREE_EXTENDED_ATTRIBUTE, 1, 0 }
+	};
+	uint8_t *image = NULL;
+	int result     = 0;
+
+	image = (uint8_t *) memory_allocate(
+	                     FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "image",
+	 image );
+
+	result = fshfs_test_data_build_synthetic_hfsplus(
+	          image,
+	          FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = fshfs_test_file_entry_run_failing_operations(
+	          image,
+	          operation_values,
+	          (int) ( sizeof( operation_values ) / sizeof( fshfs_test_file_entry_operation_values_t ) ) );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	memory_free(
+	 image );
+
+	return( 1 );
+
+on_error:
+	if( image != NULL )
+	{
+		memory_free(
+		 image );
+	}
+	return( 0 );
+}
+
+/* Tests a file entry with compressed data in the resource fork while functions it depends on fail
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_file_entry_failing_functions_compressed_resource_fork(
+     void )
+{
+	fshfs_test_file_entry_operation_values_t operation_values = {
+		"/zfile.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_SEEK_OFFSET, 1, 2 };
+
+	uint8_t *fork_data  = NULL;
+	uint8_t *image      = NULL;
+	size_t image_offset = 0;
+	int result          = 0;
+
+	image = (uint8_t *) memory_allocate(
+	                     FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "image",
+	 image );
+
+	result = fshfs_test_data_build_synthetic_hfsplus(
+	          image,
+	          FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Change the compression method in the attributes leaf node, block 10, to 4 (DEFLATE in resource fork)
+	 */
+	for( image_offset = 10 * 4096;
+	     image_offset < ( ( 11 * 4096 ) - 8 );
+	     image_offset++ )
+	{
+		if( memory_compare(
+		     &( image[ image_offset ] ),
+		     "fpmc",
+		     4 ) == 0 )
+		{
+			image[ image_offset + 4 ] = 4;
+
+			break;
+		}
+	}
+	/* Add a resource fork of 1 block at block 14
+	 */
+	image_offset = fshfs_test_data_get_catalog_record_data_offset(
+	                image,
+	                FSHFS_TEST_DATA_ZFILE_TXT_RECORD_INDEX );
+
+	fork_data = &( image[ image_offset + 168 ] );
+
+	fork_data[ 6 ]  = 0x01;
+	fork_data[ 15 ] = 1;
+	fork_data[ 19 ] = 14;
+	fork_data[ 23 ] = 1;
+
+	result = fshfs_test_file_entry_run_failing_operations(
+	          image,
+	          &operation_values,
+	          1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	memory_free(
+	 image );
+
+	return( 1 );
+
+on_error:
+	if( image != NULL )
+	{
+		memory_free(
+		 image );
+	}
+	return( 0 );
+}
+
+/* Tests file entry and extended attribute functions with invalid internal values
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_file_entry_internal_error_cases(
+     void )
+{
+	fshfs_test_file_entry_operation_values_t operation_values = {
+		"/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_IDENTIFIER, 0, 0 };
+
+	fshfs_test_file_entry_context_t context;
+	libfshfs_file_system_t file_system_value;
+	libfshfs_io_handle_t io_handle_value;
+
+	uint16_t utf16_name[ 11 ]                                           = { 'u', 's', 'e', 'r', '.', 'i', 'n', 'l', 'i', 'n', 'e' };
+	uint16_t invalid_utf16_name[ 1 ]                                    = { 0xd800 };
+	uint8_t invalid_utf8_name[ 2 ]                                      = { 0xc0, 0x00 };
+
+	libcerror_error_t *error                                            = NULL;
+	libfdata_stream_t *fdata_stream                                     = NULL;
+	libfshfs_attribute_record_t *attribute_record                       = NULL;
+	libfshfs_attribute_record_t *compressed_data_attribute_record       = NULL;
+	libfshfs_data_stream_t *data_stream                                 = NULL;
+	libfshfs_directory_entry_t *directory_entry                         = NULL;
+	libfshfs_extended_attribute_t *extended_attribute                   = NULL;
+	libfshfs_extent_t *attribute_extent                                 = NULL;
+	libfshfs_extent_t *extent                                           = NULL;
+	libfshfs_file_entry_t *sub_file_entry                               = NULL;
+	libfshfs_file_entry_t *file_entry                                   = NULL;
+	libfshfs_fork_descriptor_t *fork_descriptor                         = NULL;
+	libfshfs_internal_extended_attribute_t *internal_extended_attribute = NULL;
+	libfshfs_internal_file_entry_t *internal_file_entry                 = NULL;
+	uint8_t *image                                                      = NULL;
+	size64_t extent_size                                                = 0;
+	size64_t size                                                       = 0;
+	size_t image_offset                                                 = 0;
+	size_t string_size                                                  = 0;
+	off64_t extent_offset                                               = 0;
+	uint32_t block_number                                               = 0;
+	uint32_t block_size                                                 = 0;
+	uint32_t extent_flags                                               = 0;
+	uint32_t major_number                                               = 0;
+	uint32_t minor_number                                               = 0;
+	uint16_t file_mode                                                  = 0;
+	uint16_t record_type                                                = 0;
+	int entry_index                                                     = 0;
+	int result                                                          = 0;
+	int value_int                                                       = 0;
+	void *memset_result                                                 = NULL;
+
+	/* Initialize test
+	 */
+	memset_result = memory_set(
+	                 &context,
+	                 0,
+	                 sizeof( fshfs_test_file_entry_context_t ) );
+
+	if( memset_result == NULL )
+	{
+		return( 0 );
+	}
+	image = (uint8_t *) memory_allocate(
+	                     FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "image",
+	 image );
+
+	result = fshfs_test_data_build_synthetic_hfsplus(
+	          image,
+	          FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = fshfs_test_file_entry_context_open(
+	          &context,
+	          image,
+	          &operation_values,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	file_entry = context.file_entry;
+
+	/* Test functions with an output value that is already set, which is not dereferenced
+	 */
+	extended_attribute = (libfshfs_extended_attribute_t *) 0x12345678UL;
+	sub_file_entry     = (libfshfs_file_entry_t *) 0x12345678UL;
+
+	result = libfshfs_file_entry_get_extended_attribute_by_utf8_name(
+	          file_entry,
+	          (uint8_t *) "user.inline",
+	          11,
+	          &extended_attribute,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_file_entry_get_extended_attribute_by_utf16_name(
+	          file_entry,
+	          utf16_name,
+	          11,
+	          &extended_attribute,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_file_entry_get_sub_file_entry_by_utf8_name(
+	          file_entry,
+	          (uint8_t *) "a",
+	          1,
+	          &sub_file_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_file_entry_get_sub_file_entry_by_utf16_name(
+	          file_entry,
+	          utf16_name,
+	          11,
+	          &sub_file_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	extended_attribute = NULL;
+
+	internal_file_entry = (libfshfs_internal_file_entry_t *) file_entry;
+
+	result = libfshfs_file_entry_get_size(
+	          file_entry,
+	          &size,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test functions with a directory entry that has an unsupported record type
+	 */
+	record_type = internal_file_entry->directory_entry->record_type;
+
+	internal_file_entry->directory_entry->record_type = 0;
+
+	result = libfshfs_file_entry_has_resource_fork(
+	          file_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_file_entry_get_resource_fork(
+	          file_entry,
+	          &data_stream,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "data_stream",
+	 data_stream );
+
+	/* Only a device has a device number
+	 */
+	file_mode                      = internal_file_entry->file_mode;
+	internal_file_entry->file_mode = 0x2000;
+
+	result = libfshfs_file_entry_get_device_number(
+	          file_entry,
+	          &major_number,
+	          &minor_number,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	internal_file_entry->file_mode = file_mode;
+
+	internal_file_entry->data_size = (size64_t) -1;
+
+	result = libfshfs_internal_file_entry_get_data_size(
+	          internal_file_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	internal_file_entry->directory_entry->record_type = record_type;
+
+	/* Test names that are not valid Unicode
+	 */
+	result = libfshfs_file_entry_has_extended_attribute_by_utf8_name(
+	          file_entry,
+	          invalid_utf8_name,
+	          2,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_file_entry_has_extended_attribute_by_utf16_name(
+	          file_entry,
+	          invalid_utf16_name,
+	          1,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test internal functions with invalid arguments
+	 */
+	result = libfshfs_internal_file_entry_get_data_stream_from_fork_descriptor(
+	          NULL,
+	          LIBFSHFS_FORK_TYPE_DATA,
+	          &fdata_stream,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_internal_file_entry_get_attribute_record_by_utf8_name(
+	          NULL,
+	          (uint8_t *) "user.inline",
+	          11,
+	          &attribute_record,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_internal_file_entry_get_attribute_record_by_utf16_name(
+	          NULL,
+	          utf16_name,
+	          11,
+	          &attribute_record,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_internal_file_entry_get_data_stream_from_fork_descriptor(
+	          internal_file_entry,
+	          0x7f,
+	          &fdata_stream,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test seek with an unsupported whence value
+	 */
+	result = (int) libfshfs_file_entry_seek_offset(
+	                file_entry,
+	                0,
+	                88,
+	                &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test values that are already set
+	 */
+	result = libfshfs_internal_file_entry_get_data_stream(
+	          internal_file_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test an extent of which the offset does not fit in 63 bits
+	 */
+	result = libfshfs_file_entry_get_number_of_extents(
+	          file_entry,
+	          &value_int,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libcdata_array_get_entry_by_index(
+	          internal_file_entry->extents_array,
+	          0,
+	          (intptr_t **) &extent,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	block_size   = internal_file_entry->io_handle->block_size;
+	block_number = extent->block_number;
+
+	internal_file_entry->io_handle->block_size = 0xffffffffUL;
+	extent->block_number                       = 0xffffffffUL;
+
+	result = libfshfs_file_entry_get_extent_by_index(
+	          file_entry,
+	          0,
+	          &extent_offset,
+	          &extent_size,
+	          &extent_flags,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	internal_file_entry->io_handle->block_size = block_size;
+	extent->block_number                       = block_number;
+
+	result = fshfs_test_file_entry_context_close(
+	          &context );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	file_entry = NULL;
+
+	operation_values.path = "/link.txt";
+
+	result = fshfs_test_file_entry_context_open(
+	          &context,
+	          image,
+	          &operation_values,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	file_entry = context.file_entry;
+
+	internal_file_entry = (libfshfs_internal_file_entry_t *) file_entry;
+
+	/* Test a symbolic link of which the data fork cannot be retrieved
+	 */
+	internal_file_entry->directory_entry->record_type = 0;
+
+	result = libfshfs_file_entry_get_utf8_symbolic_link_target_size(
+	          file_entry,
+	          &string_size,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	internal_file_entry->directory_entry->record_type = record_type;
+
+	result = libfshfs_internal_file_entry_get_symbolic_link_data(
+	          internal_file_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_internal_file_entry_get_symbolic_link_data(
+	          internal_file_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = fshfs_test_file_entry_context_close(
+	          &context );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	file_entry = NULL;
+
+	operation_values.path = "/zfile.txt";
+
+	result = fshfs_test_file_entry_context_open(
+	          &context,
+	          image,
+	          &operation_values,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	file_entry = context.file_entry;
+
+	internal_file_entry = (libfshfs_internal_file_entry_t *) file_entry;
+
+	result = libfshfs_file_entry_get_size(
+	          file_entry,
+	          &size,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test determining the data size again
+	 */
+	result = libfshfs_internal_file_entry_get_data_size(
+	          internal_file_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	compressed_data_attribute_record = internal_file_entry->compressed_data_attribute_record;
+
+	internal_file_entry->compressed_data_attribute_record = NULL;
+
+	result = libfshfs_internal_file_entry_get_data_size(
+	          internal_file_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	internal_file_entry->compressed_data_attribute_record = compressed_data_attribute_record;
+	compressed_data_attribute_record                      = NULL;
+
+	result = fshfs_test_file_entry_context_close(
+	          &context );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	file_entry = NULL;
+
+	operation_values.path = "/hello.txt";
+
+	result = fshfs_test_file_entry_context_open(
+	          &context,
+	          image,
+	          &operation_values,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	file_entry = context.file_entry;
+
+	result = libfshfs_file_entry_get_extended_attribute_by_utf8_name(
+	          file_entry,
+	          (uint8_t *) "user.fork",
+	          9,
+	          &extended_attribute,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	internal_extended_attribute = (libfshfs_internal_extended_attribute_t *) extended_attribute;
+
+	/* Test a fork attribute record without a fork descriptor
+	 */
+	fork_descriptor = internal_extended_attribute->attribute_record->fork_descriptor;
+
+	internal_extended_attribute->attribute_record->fork_descriptor = NULL;
+
+	result = libfshfs_internal_extended_attribute_get_data_stream(
+	          internal_extended_attribute,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	internal_extended_attribute->attribute_record->fork_descriptor = fork_descriptor;
+	fork_descriptor                                                = NULL;
+
+	/* Test a missing attribute record
+	 */
+	attribute_record = internal_extended_attribute->attribute_record;
+
+	internal_extended_attribute->attribute_record = NULL;
+
+	result = libfshfs_internal_extended_attribute_get_data_stream(
+	          internal_extended_attribute,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	internal_extended_attribute->attribute_record = attribute_record;
+	attribute_record                              = NULL;
+
+	/* Test an extents array with an extent of which the offset does not fit in 63 bits
+	 */
+	result = libcdata_array_initialize(
+	          &( internal_extended_attribute->extents_array ),
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_extent_initialize(
+	          &attribute_extent,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	attribute_extent->block_number = 0xffffffffUL;
+
+	result = libcdata_array_append_entry(
+	          internal_extended_attribute->extents_array,
+	          &entry_index,
+	          (intptr_t *) attribute_extent,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	attribute_extent = NULL;
+
+	result = libfshfs_extended_attribute_get_number_of_extents(
+	          extended_attribute,
+	          &value_int,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "value_int",
+	 value_int,
+	 1 );
+
+	block_size = internal_extended_attribute->io_handle->block_size;
+
+	internal_extended_attribute->io_handle->block_size = 0xffffffffUL;
+
+	result = libfshfs_extended_attribute_get_extent_by_index(
+	          extended_attribute,
+	          0,
+	          &extent_offset,
+	          &extent_size,
+	          &extent_flags,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	internal_extended_attribute->io_handle->block_size = block_size;
+
+	result = libfshfs_extended_attribute_free(
+	          &extended_attribute,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	internal_extended_attribute = NULL;
+
+	result = fshfs_test_file_entry_context_close(
+	          &context );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	file_entry = NULL;
+
+	/* Test creating a file entry of a directory entry without a catalog record
+	 */
+	result = libfshfs_directory_entry_initialize(
+	          &directory_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_file_entry_initialize(
+	          &file_entry,
+	          &io_handle_value,
+	          NULL,
+	          &file_system_value,
+	          directory_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "file_entry",
+	 file_entry );
+
+	result = libfshfs_directory_entry_free(
+	          &directory_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test a com.apple.decmpfs attribute of 2 bytes, which is smaller than its header.
+	 * The size is stored in the 4 bytes before the "fpmc" signature
+	 */
+	for( image_offset = 10 * 4096;
+	     image_offset < ( ( 11 * 4096 ) - 4 );
+	     image_offset++ )
+	{
+		if( memory_compare(
+		     &( image[ image_offset ] ),
+		     "fpmc",
+		     4 ) == 0 )
+		{
+			image[ image_offset - 1 ] = 2;
+
+			break;
+		}
+	}
+	operation_values.path = "/zfile.txt";
+
+	result = fshfs_test_file_entry_context_open(
+	          &context,
+	          image,
+	          &operation_values,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	file_entry = context.file_entry;
+
+	result = libfshfs_file_entry_get_size(
+	          file_entry,
+	          &size,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = fshfs_test_file_entry_context_close(
+	          &context );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	file_entry = NULL;
+
+	/* Test a compressed file with a data fork that is not empty
+	 */
+	result = fshfs_test_data_build_synthetic_hfsplus(
+	          image,
+	          FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	image_offset = fshfs_test_data_get_catalog_record_data_offset(
+	                image,
+	                FSHFS_TEST_DATA_ZFILE_TXT_RECORD_INDEX );
+
+	image[ image_offset + 88 + 7 ] = 1;
+
+	operation_values.path = "/zfile.txt";
+
+	result = fshfs_test_file_entry_context_open(
+	          &context,
+	          image,
+	          &operation_values,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	file_entry = context.file_entry;
+
+	result = libfshfs_file_entry_get_size(
+	          file_entry,
+	          &size,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = fshfs_test_file_entry_context_close(
+	          &context );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	memory_free(
+	 image );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	/* Restore the values that were replaced
+	 */
+	if( compressed_data_attribute_record != NULL )
+	{
+		internal_file_entry->compressed_data_attribute_record = compressed_data_attribute_record;
+	}
+	if( ( attribute_record != NULL )
+	 && ( internal_extended_attribute != NULL ) )
+	{
+		internal_extended_attribute->attribute_record = attribute_record;
+	}
+	if( fork_descriptor != NULL )
+	{
+		internal_extended_attribute->attribute_record->fork_descriptor = fork_descriptor;
+	}
+	if( attribute_extent != NULL )
+	{
+		libfshfs_extent_free(
+		 &attribute_extent,
+		 NULL );
+	}
+	if( internal_extended_attribute != NULL )
+	{
+		libfshfs_extended_attribute_free(
+		 &extended_attribute,
+		 NULL );
+	}
+	if( directory_entry != NULL )
+	{
+		libfshfs_directory_entry_free(
+		 &directory_entry,
+		 NULL );
+	}
+	fshfs_test_file_entry_context_close(
+	 &context );
+
+	if( image != NULL )
+	{
+		memory_free(
+		 image );
+	}
+	return( 0 );
+}
+
+/* Tests a hard link while functions it depends on fail
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_file_entry_failing_functions_hard_link(
+     void )
+{
+	fshfs_test_file_entry_operation_values_t operation_values[ 5 ] = {
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_IDENTIFIER, 1, 20 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_LINK_IDENTIFIER, 1, 16 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_SIZE, 1, 13 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_GET_NUMBER_OF_LINKS, 1, 1 },
+		{ "/hello.txt", FSHFS_TEST_FILE_ENTRY_OPERATION_FREE_FILE_ENTRY, 1, 0 } };
+
+	uint8_t *file_record_data = NULL;
+	uint8_t *image            = NULL;
+	void *memcpy_result       = NULL;
+	size_t image_offset       = 0;
+	int result                = 0;
+
+	image = (uint8_t *) memory_allocate(
+	                     FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "image",
+	 image );
+
+	result = fshfs_test_data_build_synthetic_hfsplus(
+	          image,
+	          FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Turn hello.txt into a hard link to the file with identifier 20, which is nested.txt.
+	 * A hard link has the flag 0x0020, the type "hlnk" and the creator "hfs+"
+	 */
+	image_offset = fshfs_test_data_get_catalog_record_data_offset(
+	                image,
+	                FSHFS_TEST_DATA_HELLO_TXT_RECORD_INDEX );
+
+	file_record_data = &( image[ image_offset ] );
+
+	file_record_data[ 3 ] |= 0x20;
+	file_record_data[ 47 ] = 20;
+
+	memcpy_result = memory_copy(
+	                 &( file_record_data[ 48 ] ),
+	                 "hlnkhfs+",
+	                 8 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
+
+	result = fshfs_test_file_entry_run_failing_operations(
+	          image,
+	          operation_values,
+	          5 );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	memory_free(
+	 image );
+
+	return( 1 );
+
+on_error:
+	if( image != NULL )
+	{
+		memory_free(
+		 image );
+	}
+	return( 0 );
+}
+
+#endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -5236,6 +7846,22 @@ int main(
 	FSHFS_TEST_RUN(
 	 "libfshfs_file_entry_indirect_and_hfs_records",
 	 fshfs_test_file_entry_indirect_and_hfs_records );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_file_entry_failing_functions",
+	 fshfs_test_file_entry_failing_functions );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_file_entry_failing_functions_hard_link",
+	 fshfs_test_file_entry_failing_functions_hard_link );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_file_entry_failing_functions_compressed_resource_fork",
+	 fshfs_test_file_entry_failing_functions_compressed_resource_fork );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_file_entry_internal_error_cases",
+	 fshfs_test_file_entry_internal_error_cases );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 

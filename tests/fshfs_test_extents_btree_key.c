@@ -429,6 +429,75 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libfshfs_extents_btree_key_read_data function with a size that is out of bounds
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_extents_btree_key_read_data_out_of_bounds(
+     void )
+{
+	/* A key data size of 10 that exceeds the data
+	 */
+	uint8_t data[ 4 ]                       = { 0, 10, 0, 0 };
+
+	libcerror_error_t *error                = NULL;
+	libfshfs_extents_btree_key_t *btree_key = NULL;
+	int result                              = 0;
+
+	/* Initialize test
+	 */
+	result = libfshfs_extents_btree_key_initialize(
+	          &btree_key,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_extents_btree_key_read_data(
+	          btree_key,
+	          data,
+	          4,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_extents_btree_key_free(
+	          &btree_key,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( btree_key != NULL )
+	{
+		libfshfs_extents_btree_key_free(
+		 &btree_key,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
 /* The main program
@@ -459,6 +528,10 @@ int main(
 	FSHFS_TEST_RUN(
 	 "libfshfs_extents_btree_key_read_data",
 	 fshfs_test_extents_btree_key_read_data );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_extents_btree_key_read_data_out_of_bounds",
+	 fshfs_test_extents_btree_key_read_data_out_of_bounds );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 

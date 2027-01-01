@@ -21,6 +21,7 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -35,6 +36,7 @@
 #include "fshfs_test_memory.h"
 #include "fshfs_test_unused.h"
 
+#include "../libfshfs/libfshfs_fork_descriptor.h"
 #include "../libfshfs/libfshfs_master_directory_block.h"
 
 uint8_t fshfs_test_master_directory_block_data1[ 512 ] = {
@@ -1218,7 +1220,344 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libfshfs_master_directory_block_read_data function with unusual and invalid values
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_master_directory_block_read_data_invalid_values(
+     void )
+{
+	uint8_t data[ 512 ];
+
+	libcerror_error_t *error                                  = NULL;
+	libfshfs_master_directory_block_t *master_directory_block = NULL;
+	int result                                                = 0;
+
+	/* Initialize test
+	 */
+	result = libfshfs_master_directory_block_initialize(
+	          &master_directory_block,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = (int) ( memory_copy(
+	                  data,
+	                  fshfs_test_master_directory_block_data1,
+	                  512 ) != NULL );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test extents and catalog file sizes of 65537, which is not a multitude of 512
+	 */
+	data[ 133 ] = 1;
+	data[ 149 ] = 1;
+
+	result = libfshfs_master_directory_block_read_data(
+	          master_directory_block,
+	          data,
+	          512,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_UINT32(
+	 "extents_file_fork_descriptor->number_of_blocks",
+	 master_directory_block->extents_file_fork_descriptor->number_of_blocks,
+	 (uint32_t) 129 );
+
+	FSHFS_TEST_ASSERT_EQUAL_UINT32(
+	 "catalog_file_fork_descriptor->number_of_blocks",
+	 master_directory_block->catalog_file_fork_descriptor->number_of_blocks,
+	 (uint32_t) 129 );
+
+	result = libfshfs_master_directory_block_free(
+	          &master_directory_block,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test a volume label size that is out of bounds
+	 */
+	data[ 36 ] = 28;
+
+	result = libfshfs_master_directory_block_initialize(
+	          &master_directory_block,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_master_directory_block_read_data(
+	          master_directory_block,
+	          data,
+	          512,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test an invalid signature
+	 */
+	data[ 0 ] = 0;
+
+	result = libfshfs_master_directory_block_read_data(
+	          master_directory_block,
+	          data,
+	          512,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_master_directory_block_free(
+	          &master_directory_block,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( master_directory_block != NULL )
+	{
+		libfshfs_master_directory_block_free(
+		 &master_directory_block,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libfshfs_master_directory_block_read_data function with an embedded volume
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_master_directory_block_read_data_embedded_volume(
+     void )
+{
+	uint8_t data[ 512 ];
+
+	libcerror_error_t *error                                  = NULL;
+	libfshfs_master_directory_block_t *master_directory_block = NULL;
+	int result                                                = 0;
+
+	/* Initialize test
+	 */
+	result = (int) ( memory_copy(
+	                  data,
+	                  fshfs_test_master_directory_block_data1,
+	                  512 ) != NULL );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* The signature of an embedded volume is stored at offset 124
+	 */
+	data[ 124 ] = 'H';
+	data[ 125 ] = '+';
+
+	result = libfshfs_master_directory_block_initialize(
+	          &master_directory_block,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_master_directory_block_read_data(
+	          master_directory_block,
+	          data,
+	          512,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_master_directory_block_free(
+	          &master_directory_block,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( master_directory_block != NULL )
+	{
+		libfshfs_master_directory_block_free(
+		 &master_directory_block,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
+
+#if defined( HAVE_FSHFS_TEST_MEMORY ) && defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT )
+
+/* Tests the libfshfs_master_directory_block_read_data function with failing memory functions
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_master_directory_block_read_data_failing_memory(
+     void )
+{
+	int *fault_counters[ 4 ];
+
+	libcerror_error_t *error                                  = NULL;
+	libfshfs_master_directory_block_t *master_directory_block = NULL;
+	int attempt                                               = 0;
+	int fault_index                                           = 0;
+	int fault_was_used                                        = 0;
+	int result                                                = 0;
+
+	fault_counters[ 0 ] = &fshfs_test_malloc_attempts_before_fail;
+	fault_counters[ 1 ] = &fshfs_test_memcpy_attempts_before_fail;
+	fault_counters[ 2 ] = &fshfs_test_memset_attempts_before_fail;
+	fault_counters[ 3 ] = &fshfs_test_realloc_attempts_before_fail;
+
+	for( fault_index = 0;
+	     fault_index < 4;
+	     fault_index++ )
+	{
+		attempt = 0;
+
+		do
+		{
+			result = libfshfs_master_directory_block_initialize(
+			          &master_directory_block,
+			          &error );
+
+			FSHFS_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			*( fault_counters[ fault_index ] ) = attempt;
+
+			result = libfshfs_master_directory_block_read_data(
+			          master_directory_block,
+			          fshfs_test_master_directory_block_data1,
+			          512,
+			          &error );
+
+			fault_was_used = ( *( fault_counters[ fault_index ] ) == -1 );
+
+			*( fault_counters[ fault_index ] ) = -1;
+
+			if( fault_was_used != 0 )
+			{
+				FSHFS_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 -1 );
+
+				FSHFS_TEST_ASSERT_IS_NOT_NULL(
+				 "error",
+				 error );
+
+				libcerror_error_free(
+				 &error );
+			}
+			else
+			{
+				FSHFS_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				FSHFS_TEST_ASSERT_IS_NULL(
+				 "error",
+				 error );
+			}
+			result = libfshfs_master_directory_block_free(
+			          &master_directory_block,
+			          &error );
+
+			FSHFS_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			attempt++;
+		}
+		while( fault_was_used != 0 );
+	}
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( master_directory_block != NULL )
+	{
+		libfshfs_master_directory_block_free(
+		 &master_directory_block,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( HAVE_FSHFS_TEST_MEMORY ) && defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
 /* The main program
  */
@@ -1269,7 +1608,23 @@ int main(
 	 "libfshfs_master_directory_block_get_utf16_volume_label",
 	 fshfs_test_master_directory_block_get_utf16_volume_label );
 
+	FSHFS_TEST_RUN(
+	 "libfshfs_master_directory_block_read_data_invalid_values",
+	 fshfs_test_master_directory_block_read_data_invalid_values );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_master_directory_block_read_data_embedded_volume",
+	 fshfs_test_master_directory_block_read_data_embedded_volume );
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
+
+#if defined( HAVE_FSHFS_TEST_MEMORY ) && defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT )
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_master_directory_block_read_data_failing_memory",
+	 fshfs_test_master_directory_block_read_data_failing_memory );
+
+#endif
 
 	return( EXIT_SUCCESS );
 

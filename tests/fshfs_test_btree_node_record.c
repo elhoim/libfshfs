@@ -270,6 +270,147 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libfshfs_btree_node_record_free function with a value that cannot be freed
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_btree_node_record_free_without_free_function(
+     void )
+{
+	libcerror_error_t *error                  = NULL;
+	libfshfs_btree_node_record_t *node_record = NULL;
+	int value                                 = 0;
+	int result                                = 0;
+
+	/* Initialize test
+	 */
+	result = libfshfs_btree_node_record_initialize(
+	          &node_record,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	node_record->key_value = (intptr_t *) &value;
+
+	result = libfshfs_btree_node_record_free(
+	          &node_record,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "node_record",
+	 node_record );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( node_record != NULL )
+	{
+		libfshfs_btree_node_record_free(
+		 &node_record,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Free function that fails
+ * Returns -1
+ */
+static int fshfs_test_btree_node_record_failing_free_function(
+            intptr_t **value FSHFS_TEST_ATTRIBUTE_UNUSED,
+            libcerror_error_t **error )
+{
+	FSHFS_TEST_UNREFERENCED_PARAMETER( value )
+
+	libcerror_error_set(
+	 error,
+	 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+	 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+	 "fshfs_test_btree_node_record_failing_free_function: unable to free value." );
+
+	return( -1 );
+}
+
+/* Tests the libfshfs_btree_node_record_free function with a value free function that fails
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_btree_node_record_free_failing_free_function(
+     void )
+{
+	libcerror_error_t *error                  = NULL;
+	libfshfs_btree_node_record_t *node_record = NULL;
+	int value                                 = 0;
+	int result                                = 0;
+
+	/* Initialize test
+	 */
+	result = libfshfs_btree_node_record_initialize(
+	          &node_record,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	node_record->key_value               = (intptr_t *) &value;
+	node_record->key_value_free_function = &fshfs_test_btree_node_record_failing_free_function;
+
+	result = libfshfs_btree_node_record_free(
+	          &node_record,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "node_record",
+	 node_record );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( node_record != NULL )
+	{
+		libfshfs_btree_node_record_free(
+		 &node_record,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
 /* The main program
@@ -296,6 +437,14 @@ int main(
 	FSHFS_TEST_RUN(
 	 "libfshfs_btree_node_record_free",
 	 fshfs_test_btree_node_record_free );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_btree_node_record_free_without_free_function",
+	 fshfs_test_btree_node_record_free_without_free_function );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_btree_node_record_free_failing_free_function",
+	 fshfs_test_btree_node_record_free_failing_free_function );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 

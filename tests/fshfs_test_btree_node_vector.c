@@ -1074,6 +1074,86 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libfshfs_btree_node_vector_initialize function with a number of nodes that is out of bounds
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_btree_node_vector_too_many_nodes(
+     void )
+{
+	libcerror_error_t *error                  = NULL;
+	libfshfs_btree_node_vector_t *node_vector = NULL;
+	libfshfs_io_handle_t *io_handle           = NULL;
+	int result                                = 0;
+
+	/* Initialize test
+	 */
+	result = libfshfs_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test more nodes than fit in 32 bits
+	 */
+	result = libfshfs_btree_node_vector_initialize(
+	          &node_vector,
+	          io_handle,
+	          (uint64_t) 0x200000000ULL,
+	          1,
+	          NULL,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "node_vector",
+	 node_vector );
+
+	result = libfshfs_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( node_vector != NULL )
+	{
+		libfshfs_btree_node_vector_free(
+		 &node_vector,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libfshfs_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
 /* The main program
@@ -1104,6 +1184,10 @@ int main(
 	FSHFS_TEST_RUN(
 	 "libfshfs_btree_node_vector_get_node_by_number",
 	 fshfs_test_btree_node_vector_get_node_by_number );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_btree_node_vector_too_many_nodes",
+	 fshfs_test_btree_node_vector_too_many_nodes );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 

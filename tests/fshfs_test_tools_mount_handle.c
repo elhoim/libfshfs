@@ -33,6 +33,7 @@
 #include "fshfs_test_libcerror.h"
 #include "fshfs_test_macros.h"
 #include "fshfs_test_memory.h"
+#include "fshfs_test_rwlock.h"
 #include "fshfs_test_unused.h"
 
 #include "../fshfstools/mount_file_entry.h"
@@ -905,6 +906,585 @@ on_error:
 	return( 0 );
 }
 
+/* Tests mount_handle functions while functions they depend on fail
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_tools_mount_handle_failing_functions(
+     void )
+{
+	int *fault_counters[ 10 ];
+
+	const system_character_t *filename = _SYSTEM_STRING( "fshfs_test_tools_mount_handle_failing.hfs" );
+	libcerror_error_t *error           = NULL;
+	mount_file_entry_t *file_entry     = NULL;
+	mount_handle_t *mount_handle       = NULL;
+	int attempt                        = 0;
+	int expected_result                = 0;
+	int fault_index                    = 0;
+	int fault_was_used                 = 0;
+	int number_of_faults               = 0;
+	int operation                      = 0;
+	int result                         = 0;
+
+#if defined( WINAPI ) || defined( __MINGW32__ )
+	const system_character_t *path     = _SYSTEM_STRING( "\\subdir\\nested.txt" );
+#else
+	const system_character_t *path     = _SYSTEM_STRING( "/subdir/nested.txt" );
+#endif
+
+#if defined( HAVE_FSHFS_TEST_MEMORY )
+	fault_counters[ number_of_faults++ ] = &fshfs_test_malloc_attempts_before_fail;
+	fault_counters[ number_of_faults++ ] = &fshfs_test_memcpy_attempts_before_fail;
+	fault_counters[ number_of_faults++ ] = &fshfs_test_memset_attempts_before_fail;
+	fault_counters[ number_of_faults++ ] = &fshfs_test_realloc_attempts_before_fail;
+#endif
+#if defined( HAVE_FSHFS_TEST_RWLOCK )
+	fault_counters[ number_of_faults++ ] = &fshfs_test_pthread_rwlock_init_attempts_before_fail;
+	fault_counters[ number_of_faults++ ] = &fshfs_test_pthread_rwlock_destroy_attempts_before_fail;
+	fault_counters[ number_of_faults++ ] = &fshfs_test_pthread_rwlock_rdlock_attempts_before_fail;
+	fault_counters[ number_of_faults++ ] = &fshfs_test_pthread_rwlock_wrlock_attempts_before_fail;
+#if defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+	fault_counters[ number_of_faults++ ] = &fshfs_test_pthread_rwlock_unlock_attempts_before_fail;
+#endif
+#endif
+	result = fshfs_test_data_write_synthetic_hfsplus_file(
+	          filename,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Operation 0 opens, 1 retrieves a file entry and 2 closes the mount handle
+	 */
+	for( operation = 0;
+	     operation < 3;
+	     operation++ )
+	{
+		expected_result = ( operation == 2 ) ? 0 : 1;
+
+		for( fault_index = 0;
+		     fault_index < number_of_faults;
+		     fault_index++ )
+		{
+			attempt = 0;
+
+			do
+			{
+				result = mount_handle_initialize(
+				          &mount_handle,
+				          &error );
+
+				FSHFS_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				if( operation != 0 )
+				{
+					result = mount_handle_open(
+					          mount_handle,
+					          filename,
+					          &error );
+
+					FSHFS_TEST_ASSERT_EQUAL_INT(
+					 "result",
+					 result,
+					 1 );
+				}
+				*( fault_counters[ fault_index ] ) = attempt;
+
+				if( operation == 0 )
+				{
+					result = mount_handle_open(
+					          mount_handle,
+					          filename,
+					          &error );
+				}
+				else if( operation == 1 )
+				{
+					result = mount_handle_get_file_entry_by_path(
+					          mount_handle,
+					          path,
+					          &file_entry,
+					          &error );
+				}
+				else
+				{
+					result = mount_handle_close(
+					          mount_handle,
+					          &error );
+				}
+				fault_was_used = ( *( fault_counters[ fault_index ] ) == -1 );
+
+				*( fault_counters[ fault_index ] ) = -1;
+
+				if( fault_was_used != 0 )
+				{
+					FSHFS_TEST_ASSERT_EQUAL_INT(
+					 "result",
+					 result,
+					 -1 );
+
+					FSHFS_TEST_ASSERT_IS_NOT_NULL(
+					 "error",
+					 error );
+
+					libcerror_error_free(
+					 &error );
+				}
+				else
+				{
+					FSHFS_TEST_ASSERT_EQUAL_INT(
+					 "result",
+					 result,
+					 expected_result );
+				}
+				if( file_entry != NULL )
+				{
+					result = mount_file_entry_free(
+					          &file_entry,
+					          &error );
+
+					FSHFS_TEST_ASSERT_EQUAL_INT(
+					 "result",
+					 result,
+					 1 );
+				}
+				if( ( operation == 1 )
+				 || ( ( operation == 0 )
+				  &&  ( fault_was_used == 0 ) ) )
+				{
+					result = mount_handle_close(
+					          mount_handle,
+					          &error );
+
+					FSHFS_TEST_ASSERT_EQUAL_INT(
+					 "result",
+					 result,
+					 0 );
+				}
+				result = mount_handle_free(
+				          &mount_handle,
+				          &error );
+
+				FSHFS_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				attempt++;
+			}
+			while( fault_was_used != 0 );
+		}
+	}
+	remove(
+	 "fshfs_test_tools_mount_handle_failing.hfs" );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_backtrace_fprint(
+		 error,
+		 stdout );
+
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_entry != NULL )
+	{
+		mount_file_entry_free(
+		 &file_entry,
+		 NULL );
+	}
+	if( mount_handle != NULL )
+	{
+		mount_handle_close(
+		 mount_handle,
+		 NULL );
+		mount_handle_free(
+		 &mount_handle,
+		 NULL );
+	}
+	remove(
+	 "fshfs_test_tools_mount_handle_failing.hfs" );
+
+	return( 0 );
+}
+
+/* Tests that a whiteout file type is presented as a regular file
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_tools_mount_handle_whiteout_file_type(
+     void )
+{
+	const system_character_t *filename = _SYSTEM_STRING( "fshfs_test_tools_mount_handle_whiteout.hfs" );
+	libcerror_error_t *error           = NULL;
+	mount_file_entry_t *file_entry     = NULL;
+	mount_handle_t *mount_handle       = NULL;
+	uint8_t *image                     = NULL;
+	size_t image_offset                = 0;
+	uint16_t file_mode                 = 0;
+	int result                         = 0;
+
+#if defined( WINAPI ) || defined( __MINGW32__ )
+	const system_character_t *path     = _SYSTEM_STRING( "\\hello.txt" );
+#else
+	const system_character_t *path     = _SYSTEM_STRING( "/hello.txt" );
+#endif
+
+	image = (uint8_t *) memory_allocate(
+	                     FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "image",
+	 image );
+
+	result = fshfs_test_data_build_synthetic_hfsplus(
+	          image,
+	          FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Set the file mode of hello.txt
+	 */
+	image_offset = fshfs_test_data_get_catalog_record_data_offset(
+	                image,
+	                FSHFS_TEST_DATA_HELLO_TXT_RECORD_INDEX );
+
+	image[ image_offset + 42 ] = 0xe1;
+	image[ image_offset + 43 ] = 0xa4;
+
+	result = fshfs_test_data_write_file(
+	          filename,
+	          image,
+	          FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_handle_initialize(
+	          &mount_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_handle_open(
+	          mount_handle,
+	          filename,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_handle_get_file_entry_by_path(
+	          mount_handle,
+	          path,
+	          &file_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_file_entry_get_file_mode(
+	          file_entry,
+	          &file_mode,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_UINT16(
+	 "file_mode",
+	 file_mode,
+	 (uint16_t) 0x81a4 );
+
+	result = mount_file_entry_free(
+	          &file_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_handle_close(
+	          mount_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = mount_handle_free(
+	          &mount_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	memory_free(
+	 image );
+
+	remove(
+	 "fshfs_test_tools_mount_handle_whiteout.hfs" );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_entry != NULL )
+	{
+		mount_file_entry_free(
+		 &file_entry,
+		 NULL );
+	}
+	if( mount_handle != NULL )
+	{
+		mount_handle_close(
+		 mount_handle,
+		 NULL );
+		mount_handle_free(
+		 &mount_handle,
+		 NULL );
+	}
+	if( image != NULL )
+	{
+		memory_free(
+		 image );
+	}
+	remove(
+	 "fshfs_test_tools_mount_handle_whiteout.hfs" );
+
+	return( 0 );
+}
+
+/* Tests mount_handle functions with values that cause them to fail
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_tools_mount_handle_invalid_values(
+     void )
+{
+	const system_character_t *filename = _SYSTEM_STRING( "fshfs_test_tools_mount_handle_invalid.hfs" );
+	libcerror_error_t *error           = NULL;
+	mount_file_entry_t *file_entry     = NULL;
+	mount_file_system_t *file_system   = NULL;
+	mount_handle_t *mount_handle       = NULL;
+	int result                         = 0;
+
+	result = fshfs_test_data_write_synthetic_hfsplus_file(
+	          filename,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_handle_initialize(
+	          &mount_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test closing a mount handle that has not been opened
+	 */
+	result = mount_handle_close(
+	          mount_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test a negative volume offset
+	 */
+	mount_handle->volume_offset = -1;
+
+	result = mount_handle_open(
+	          mount_handle,
+	          filename,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	mount_handle->volume_offset = 0;
+
+	/* Test an empty path
+	 */
+	result = mount_handle_open(
+	          mount_handle,
+	          filename,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_handle_get_file_entry_by_path(
+	          mount_handle,
+	          _SYSTEM_STRING( "" ),
+	          &file_entry,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "file_entry",
+	 file_entry );
+
+	result = mount_handle_close(
+	          mount_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	/* Test a mount handle without a file system
+	 */
+	file_system = mount_handle->file_system;
+
+	mount_handle->file_system = NULL;
+
+	result = mount_handle_signal_abort(
+	          mount_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = mount_handle_close(
+	          mount_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	mount_handle->file_system = file_system;
+	file_system               = NULL;
+
+	result = mount_handle_free(
+	          &mount_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	remove(
+	 "fshfs_test_tools_mount_handle_invalid.hfs" );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_system != NULL )
+	{
+		mount_handle->file_system = file_system;
+	}
+	if( file_entry != NULL )
+	{
+		mount_file_entry_free(
+		 &file_entry,
+		 NULL );
+	}
+	if( mount_handle != NULL )
+	{
+		mount_handle_close(
+		 mount_handle,
+		 NULL );
+		mount_handle_free(
+		 &mount_handle,
+		 NULL );
+	}
+	remove(
+	 "fshfs_test_tools_mount_handle_invalid.hfs" );
+
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -931,6 +1511,18 @@ int main(
 	FSHFS_TEST_RUN(
 	 "mount_handle_operations",
 	 fshfs_test_tools_mount_handle_operations );
+
+	FSHFS_TEST_RUN(
+	 "mount_handle_failing_functions",
+	 fshfs_test_tools_mount_handle_failing_functions );
+
+	FSHFS_TEST_RUN(
+	 "mount_handle_whiteout_file_type",
+	 fshfs_test_tools_mount_handle_whiteout_file_type );
+
+	FSHFS_TEST_RUN(
+	 "mount_handle_invalid_values",
+	 fshfs_test_tools_mount_handle_invalid_values );
 
 	return( EXIT_SUCCESS );
 

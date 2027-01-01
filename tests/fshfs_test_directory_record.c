@@ -1506,6 +1506,73 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libfshfs_directory_record_read_data function with an unsupported record type
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_directory_record_read_data_unsupported_type(
+     void )
+{
+	uint8_t data[ 88 ]                            = { 0x00, 0x09 };
+
+	libcerror_error_t *error                      = NULL;
+	libfshfs_directory_record_t *directory_record = NULL;
+	int result                                    = 0;
+
+	/* Initialize test
+	 */
+	result = libfshfs_directory_record_initialize(
+	          &directory_record,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_directory_record_read_data(
+	          directory_record,
+	          data,
+	          88,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_directory_record_free(
+	          &directory_record,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( directory_record != NULL )
+	{
+		libfshfs_directory_record_free(
+		 &directory_record,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
 /* The main program
@@ -1662,6 +1729,11 @@ int main(
 	 error );
 
 #endif /* !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) */
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_directory_record_read_data_unsupported_type",
+	 fshfs_test_directory_record_read_data_unsupported_type );
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
 	return( EXIT_SUCCESS );

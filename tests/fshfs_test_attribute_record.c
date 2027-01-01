@@ -1558,6 +1558,154 @@ on_error:
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
+#if defined( HAVE_FSHFS_TEST_MEMORY ) && defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT )
+
+/* Tests the libfshfs_attribute_record_read_data function with failing memory functions
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_attribute_record_read_data_failing_memory(
+     void )
+{
+	uint8_t inline_record_data[ 20 ];
+	uint8_t fork_record_data[ 88 ];
+	const uint8_t *data_sets[ 2 ];
+	size_t data_sizes[ 2 ];
+	int *fault_counters[ 4 ];
+
+	libcerror_error_t *error                      = NULL;
+	libfshfs_attribute_record_t *attribute_record = NULL;
+	int attempt                                   = 0;
+	int data_index                                = 0;
+	int fault_index                               = 0;
+	int fault_was_used                            = 0;
+	int result                                    = 0;
+	void *memset_result                           = NULL;
+
+	memset_result = memory_set(
+	                 inline_record_data,
+	                 0,
+	                 20 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	inline_record_data[ 3 ]  = 0x10;
+	inline_record_data[ 15 ] = 4;
+
+	memset_result = memory_set(
+	                 fork_record_data,
+	                 0,
+	                 88 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	fork_record_data[ 3 ]  = 0x20;
+	fork_record_data[ 15 ] = 13;
+
+	data_sets[ 0 ]  = inline_record_data;
+	data_sizes[ 0 ] = 20;
+	data_sets[ 1 ]  = fork_record_data;
+	data_sizes[ 1 ] = 88;
+
+	fault_counters[ 0 ] = &fshfs_test_malloc_attempts_before_fail;
+	fault_counters[ 1 ] = &fshfs_test_memcpy_attempts_before_fail;
+	fault_counters[ 2 ] = &fshfs_test_memset_attempts_before_fail;
+	fault_counters[ 3 ] = &fshfs_test_realloc_attempts_before_fail;
+
+	for( data_index = 0;
+	     data_index < 2;
+	     data_index++ )
+	{
+		for( fault_index = 0;
+		     fault_index < 4;
+		     fault_index++ )
+		{
+			attempt = 0;
+
+			do
+			{
+				result = libfshfs_attribute_record_initialize(
+				          &attribute_record,
+				          &error );
+
+				FSHFS_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				*( fault_counters[ fault_index ] ) = attempt;
+
+				result = libfshfs_attribute_record_read_data(
+				          attribute_record,
+				          data_sets[ data_index ],
+				          data_sizes[ data_index ],
+				          &error );
+
+				fault_was_used = ( *( fault_counters[ fault_index ] ) == -1 );
+
+				*( fault_counters[ fault_index ] ) = -1;
+
+				if( fault_was_used != 0 )
+				{
+					FSHFS_TEST_ASSERT_EQUAL_INT(
+					 "result",
+					 result,
+					 -1 );
+
+					FSHFS_TEST_ASSERT_IS_NOT_NULL(
+					 "error",
+					 error );
+
+					libcerror_error_free(
+					 &error );
+				}
+				else
+				{
+					FSHFS_TEST_ASSERT_EQUAL_INT(
+					 "result",
+					 result,
+					 1 );
+
+					FSHFS_TEST_ASSERT_IS_NULL(
+					 "error",
+					 error );
+				}
+				result = libfshfs_attribute_record_free(
+				          &attribute_record,
+				          &error );
+
+				FSHFS_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				attempt++;
+			}
+			while( fault_was_used != 0 );
+		}
+	}
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( attribute_record != NULL )
+	{
+		libfshfs_attribute_record_free(
+		 &attribute_record,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( HAVE_FSHFS_TEST_MEMORY ) && defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -1695,6 +1843,14 @@ int main(
 #endif /* !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) */
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
+
+#if defined( HAVE_FSHFS_TEST_MEMORY ) && defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT )
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_attribute_record_read_data_failing_memory",
+	 fshfs_test_attribute_record_read_data_failing_memory );
+
+#endif
 
 	return( EXIT_SUCCESS );
 
