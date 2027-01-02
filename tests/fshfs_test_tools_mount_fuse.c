@@ -55,6 +55,10 @@ mount_handle_t *fshfsmount_mount_handle = NULL;
 
 #if defined( FSHFS_TEST_TOOLS_MOUNT_FUSE )
 
+#if !defined( ENODATA )
+#define ENODATA ENOATTR
+#endif
+
 #define FSHFS_TEST_TOOLS_MOUNT_FUSE_FILENAME	"fshfs_test_tools_mount_fuse.hfs"
 
 #if defined( HAVE_LIBFUSE3 )
