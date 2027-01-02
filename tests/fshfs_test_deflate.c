@@ -3286,6 +3286,519 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libfshfs_deflate_build_dynamic_huffman_trees function with damaged data
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_deflate_build_dynamic_huffman_trees_damaged_data(
+     void )
+{
+	/* 31 distance codes
+	 */
+	uint8_t distance_codes_data[ 4 ] = {
+		0xc0, 0x03, 0x00, 0x00 };
+	/* A code size code that is oversubscribed
+	 */
+	uint8_t code_sizes_data[ 9 ] = {
+		0x00, 0x7c, 0x92, 0x24, 0x49, 0x92, 0x24, 0x49, 0x12 };
+	/* A code that is not assigned to a symbol
+	 */
+	uint8_t unused_code_data[ 6 ] = {
+		0x00, 0x00, 0x00, 0x0d, 0x00, 0x00 };
+	/* A repeat of the previous code size as the first code size
+	 */
+	uint8_t repeat_without_value_data[ 4 ] = {
+		0x00, 0x40, 0x80, 0x04 };
+	/* Code size symbol 16 without its 2 bits of repeat count
+	 */
+	uint8_t repeat_previous_data[ 4 ] = {
+		0x00, 0x40, 0x80, 0x80 };
+	/* Code size symbol 17 without its 3 bits of repeat count
+	 */
+	uint8_t repeat_zero_short_data[ 4 ] = {
+		0x00, 0x00, 0x82, 0x80 };
+	/* Code size symbol 18 without its 7 bits of repeat count
+	 */
+	uint8_t repeat_zero_long_data[ 4 ] = {
+		0x00, 0x00, 0x90, 0x80 };
+	/* Code sizes without a code for the end-of-block symbol
+	 */
+	uint8_t no_end_of_block_data[ 12 ] = {
+		0x00, 0x38, 0x20, 0x01, 0x00, 0x00, 0x00, 0x00, 0xc2, 0xff, 0xd5, 0x00 };
+	/* Literal code sizes that are oversubscribed
+	 */
+	uint8_t literals_tree_data[ 41 ] = {
+		0x00, 0x38, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0xf2, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+		0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+		0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x3f };
+	/* Distance code sizes that are oversubscribed
+	 */
+	uint8_t distances_tree_data[ 12 ] = {
+		0x40, 0x38, 0x20, 0x01, 0x00, 0x00, 0x00, 0x00, 0xe2, 0xff, 0x6a, 0x00 };
+	const uint8_t *data_sets[ 10 ] = {
+		distance_codes_data,
+		code_sizes_data,
+		unused_code_data,
+		repeat_without_value_data,
+		repeat_previous_data,
+		repeat_zero_short_data,
+		repeat_zero_long_data,
+		no_end_of_block_data,
+		literals_tree_data,
+		distances_tree_data };
+	size_t data_sizes[ 10 ] = {
+		4, 9, 6, 4, 4, 4, 4, 12, 41, 12 };
+
+	libcerror_error_t *error                = NULL;
+	libfshfs_bit_stream_t *bit_stream       = NULL;
+	libfshfs_huffman_tree_t *distances_tree = NULL;
+	libfshfs_huffman_tree_t *literals_tree  = NULL;
+	int result                              = 0;
+	int test_number                         = 0;
+
+	for( test_number = 0;
+	     test_number < 10;
+	     test_number++ )
+	{
+		result = libfshfs_bit_stream_initialize(
+		          &bit_stream,
+		          data_sets[ test_number ],
+		          data_sizes[ test_number ],
+		          0,
+		          LIBFSHFS_BIT_STREAM_STORAGE_TYPE_BYTE_BACK_TO_FRONT,
+		          &error );
+
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libfshfs_huffman_tree_initialize(
+		          &literals_tree,
+		          288,
+		          15,
+		          &error );
+
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libfshfs_huffman_tree_initialize(
+		          &distances_tree,
+		          30,
+		          15,
+		          &error );
+
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libfshfs_deflate_build_dynamic_huffman_trees(
+		          bit_stream,
+		          literals_tree,
+		          distances_tree,
+		          &error );
+
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSHFS_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		result = libfshfs_huffman_tree_free(
+		          &distances_tree,
+		          &error );
+
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libfshfs_huffman_tree_free(
+		          &literals_tree,
+		          &error );
+
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libfshfs_bit_stream_free(
+		          &bit_stream,
+		          &error );
+
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( distances_tree != NULL )
+	{
+		libfshfs_huffman_tree_free(
+		 &distances_tree,
+		 NULL );
+	}
+	if( literals_tree != NULL )
+	{
+		libfshfs_huffman_tree_free(
+		 &literals_tree,
+		 NULL );
+	}
+	if( bit_stream != NULL )
+	{
+		libfshfs_bit_stream_free(
+		 &bit_stream,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libfshfs_deflate_decode_huffman function with damaged data
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_deflate_decode_huffman_damaged_data(
+     void )
+{
+	/* Length symbol 265 without its extra bit
+	 */
+	uint8_t length_extra_data[ 2 ] = {
+		0x27, 0x90 };
+	/* Distance symbol 4 without its extra bit
+	 */
+	uint8_t distance_extra_data[ 6 ] = {
+		0x27, 0x4e, 0x9c, 0x38, 0x01, 0x24 };
+	/* Literal symbol 286, which is not used
+	 */
+	uint8_t unused_symbol_data[ 1 ] = {
+		0x63 };
+	/* A distance that refers to before the start of the uncompressed data
+	 */
+	uint8_t distance_before_start_data[ 3 ] = {
+		0x40, 0x00, 0x00 };
+	/* A copy of 258 bytes that exceeds the uncompressed data
+	 */
+	uint8_t copy_too_large_data[ 3 ] = {
+		0x89, 0xa3, 0x00 };
+	uint8_t uncompressed_data[ 64 ];
+
+	const uint8_t *data_sets[ 5 ] = {
+		length_extra_data,
+		distance_extra_data,
+		unused_symbol_data,
+		distance_before_start_data,
+		copy_too_large_data };
+	size_t data_sizes[ 5 ] = {
+		2, 6, 1, 3, 3 };
+
+	libcerror_error_t *error                = NULL;
+	libfshfs_bit_stream_t *bit_stream       = NULL;
+	libfshfs_huffman_tree_t *distances_tree = NULL;
+	libfshfs_huffman_tree_t *literals_tree  = NULL;
+	size_t uncompressed_data_offset         = 0;
+	int result                              = 0;
+	int test_number                         = 0;
+
+	result = libfshfs_huffman_tree_initialize(
+	          &literals_tree,
+	          288,
+	          15,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_huffman_tree_initialize(
+	          &distances_tree,
+	          30,
+	          15,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_deflate_build_fixed_huffman_trees(
+	          literals_tree,
+	          distances_tree,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	for( test_number = 0;
+	     test_number < 5;
+	     test_number++ )
+	{
+		result = libfshfs_bit_stream_initialize(
+		          &bit_stream,
+		          data_sets[ test_number ],
+		          data_sizes[ test_number ],
+		          0,
+		          LIBFSHFS_BIT_STREAM_STORAGE_TYPE_BYTE_BACK_TO_FRONT,
+		          &error );
+
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		uncompressed_data_offset = 0;
+
+		result = libfshfs_deflate_decode_huffman(
+		          bit_stream,
+		          literals_tree,
+		          distances_tree,
+		          uncompressed_data,
+		          64,
+		          &uncompressed_data_offset,
+		          &error );
+
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSHFS_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		result = libfshfs_bit_stream_free(
+		          &bit_stream,
+		          &error );
+
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+	result = libfshfs_huffman_tree_free(
+	          &distances_tree,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_huffman_tree_free(
+	          &literals_tree,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( distances_tree != NULL )
+	{
+		libfshfs_huffman_tree_free(
+		 &distances_tree,
+		 NULL );
+	}
+	if( literals_tree != NULL )
+	{
+		libfshfs_huffman_tree_free(
+		 &literals_tree,
+		 NULL );
+	}
+	if( bit_stream != NULL )
+	{
+		libfshfs_bit_stream_free(
+		 &bit_stream,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libfshfs_deflate_calculate_adler32 function with values that need to be reduced twice
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_deflate_calculate_adler32_large_values(
+     void )
+{
+	uint8_t data[ 5552 ];
+
+	libcerror_error_t *error = NULL;
+	void *memset_result      = NULL;
+	uint32_t checksum_value  = 0;
+	int result               = 0;
+
+	memset_result = memory_set(
+	                 data,
+	                 0,
+	                 5552 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	/* 65530 % 65521 = 9
+	 */
+	result = libfshfs_deflate_calculate_adler32(
+	          &checksum_value,
+	          data,
+	          1,
+	          0x0000fffaUL,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_UINT32(
+	 "checksum_value",
+	 checksum_value,
+	 (uint32_t) 0x00090009UL );
+
+	/* The upper value is ( 65535 + ( 5552 * 65530 ) ) % 65521
+	 */
+	result = libfshfs_deflate_calculate_adler32(
+	          &checksum_value,
+	          data,
+	          5552,
+	          0xfffffffaUL,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_UINT32(
+	 "checksum_value",
+	 checksum_value,
+	 (uint32_t) 0xc33e0009UL );
+
+	/* The upper value is ( 4592 + ( 5552 * 51571 ) ) % 65521 = 14, where the first
+	 * reduction results in 65535
+	 */
+	result = libfshfs_deflate_calculate_adler32(
+	          &checksum_value,
+	          data,
+	          5552,
+	          0x11f0c973UL,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_UINT32(
+	 "checksum_value",
+	 checksum_value,
+	 (uint32_t) 0x000ec973UL );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libfshfs_deflate_decompress_zlib function with data that is cut off
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_deflate_decompress_zlib_truncated(
+     void )
+{
+	uint8_t uncompressed_data[ 8192 ];
+
+	libcerror_error_t *error      = NULL;
+	size_t uncompressed_data_size = 8192;
+	int result                    = 0;
+
+	/* Test a dynamic Huffman block that is cut off
+	 */
+	result = libfshfs_deflate_decompress_zlib(
+	          fshfs_test_deflate_compressed_data,
+	          1000,
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test zlib data that only consists of a header
+	 */
+	uncompressed_data_size = 8192;
+
+	result = libfshfs_deflate_decompress_zlib(
+	          fshfs_test_deflate_compressed_data,
+	          2,
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
 /* The main program
@@ -3348,6 +3861,22 @@ int main(
 	FSHFS_TEST_RUN(
 	 "libfshfs_deflate_additional_cases",
 	 fshfs_test_deflate_additional_cases );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_deflate_build_dynamic_huffman_trees_damaged_data",
+	 fshfs_test_deflate_build_dynamic_huffman_trees_damaged_data );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_deflate_decode_huffman_damaged_data",
+	 fshfs_test_deflate_decode_huffman_damaged_data );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_deflate_calculate_adler32_large_values",
+	 fshfs_test_deflate_calculate_adler32_large_values );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_deflate_decompress_zlib_truncated",
+	 fshfs_test_deflate_decompress_zlib_truncated );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 

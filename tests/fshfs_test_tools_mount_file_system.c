@@ -34,6 +34,7 @@
 #include "fshfs_test_data.h"
 #include "fshfs_test_functions.h"
 #include "fshfs_test_libbfio.h"
+#include "fshfs_test_function_hooks.h"
 #include "fshfs_test_libcerror.h"
 #include "fshfs_test_libfshfs.h"
 #include "fshfs_test_macros.h"
@@ -806,6 +807,61 @@ on_error:
 	return( 0 );
 }
 
+#if defined( HAVE_CLOCK_GETTIME ) && defined( HAVE_FSHFS_TEST_FUNCTION_HOOKS )
+
+/* Tests the mount_file_system_initialize function with a clock that cannot be read
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_tools_mount_file_system_initialize_without_clock(
+     void )
+{
+	libcerror_error_t *error         = NULL;
+	mount_file_system_t *file_system = NULL;
+	int result                       = 0;
+
+	fshfs_test_clock_gettime_attempts_before_fail = 0;
+
+	result = mount_file_system_initialize(
+	          &file_system,
+	          &error );
+
+	fshfs_test_clock_gettime_attempts_before_fail = -1;
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "file_system",
+	 file_system );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_system != NULL )
+	{
+		mount_file_system_free(
+		 &file_system,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( HAVE_CLOCK_GETTIME ) && defined( HAVE_FSHFS_TEST_FUNCTION_HOOKS ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -832,6 +888,14 @@ int main(
 	FSHFS_TEST_RUN(
 	 "mount_file_system_operations",
 	 fshfs_test_tools_mount_file_system_operations );
+
+#if defined( HAVE_CLOCK_GETTIME ) && defined( HAVE_FSHFS_TEST_FUNCTION_HOOKS )
+
+	FSHFS_TEST_RUN(
+	 "mount_file_system_initialize_without_clock",
+	 fshfs_test_tools_mount_file_system_initialize_without_clock );
+
+#endif
 
 	return( EXIT_SUCCESS );
 

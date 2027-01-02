@@ -481,6 +481,106 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libfshfs_extent_get_values function with an offset that is out of bounds
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_extent_get_values_out_of_bounds(
+     void )
+{
+	libcerror_error_t *error        = NULL;
+	libfshfs_extent_t *extent       = NULL;
+	libfshfs_io_handle_t *io_handle = NULL;
+	off64_t extent_offset           = 0;
+	size64_t extent_size            = 0;
+	uint32_t extent_flags           = 0;
+	int result                      = 0;
+
+	/* Initialize test
+	 */
+	result = libfshfs_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_extent_initialize(
+	          &extent,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test a block number of which the offset does not fit in 63 bits
+	 */
+	io_handle->block_size = 0xffffffffUL;
+	extent->block_number  = 0xffffffffUL;
+
+	result = libfshfs_extent_get_values(
+	          extent,
+	          io_handle,
+	          &extent_offset,
+	          &extent_size,
+	          &extent_flags,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_extent_free(
+	          &extent,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( extent != NULL )
+	{
+		libfshfs_extent_free(
+		 &extent,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libfshfs_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
 /* The main program
@@ -511,6 +611,10 @@ int main(
 	FSHFS_TEST_RUN(
 	 "libfshfs_extent_get_values",
 	 fshfs_test_extent_get_values );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_extent_get_values_out_of_bounds",
+	 fshfs_test_extent_get_values_out_of_bounds );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 

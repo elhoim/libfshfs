@@ -35,6 +35,7 @@
 #include <stdlib.h>
 #endif
 
+#include "fshfs_test_function_hooks.h"
 #include "fshfs_test_libcerror.h"
 #include "fshfs_test_macros.h"
 #include "fshfs_test_unused.h"
@@ -371,6 +372,55 @@ on_error:
 	return( 0 );
 }
 
+#if defined( HAVE_FSHFS_TEST_FUNCTION_HOOKS )
+
+/* Tests the fshfstools_output_initialize function with setvbuf failing for stdout and stderr
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_tools_output_initialize_failing_setvbuf(
+     void )
+{
+	libcerror_error_t *error = NULL;
+	int result               = 0;
+	int test_number          = 0;
+
+	for( test_number = 0;
+	     test_number < 2;
+	     test_number++ )
+	{
+		fshfs_test_setvbuf_attempts_before_fail = test_number;
+
+		result = fshfstools_output_initialize(
+		          _IONBF,
+		          &error );
+
+		fshfs_test_setvbuf_attempts_before_fail = -1;
+
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSHFS_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+#endif /* defined( HAVE_FSHFS_TEST_FUNCTION_HOOKS ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -397,6 +447,14 @@ int main(
 	FSHFS_TEST_RUN(
 	 "fshfstools_output_version_fprint",
 	 fshfs_test_tools_output_version_fprint );
+
+#if defined( HAVE_FSHFS_TEST_FUNCTION_HOOKS )
+
+	FSHFS_TEST_RUN(
+	 "fshfstools_output_initialize_failing_setvbuf",
+	 fshfs_test_tools_output_initialize_failing_setvbuf );
+
+#endif
 
 	return( EXIT_SUCCESS );
 

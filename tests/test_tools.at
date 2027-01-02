@@ -241,7 +241,7 @@ SETUP_HELPER_FUNCTIONS
 
 RUN_TEST_BINARIES(
   [SKIP_TOOLS_TESTS],
-  [tools_digest_hash tools_getopt tools_info_handle tools_mount_file_entry tools_mount_file_system tools_mount_handle tools_mount_path_string tools_output tools_signal])
+  [tools_digest_hash tools_fshfsinfo tools_fshfsmount tools_getopt tools_info_handle tools_mount_file_entry tools_mount_file_system tools_mount_fuse tools_mount_handle tools_mount_path_string tools_output tools_signal])
 
 AT_SETUP([fshfsinfo with options: '-h'])
 AT_SKIP_IF([test -n "${SKIP_TOOLS_TESTS}"])
@@ -289,6 +289,17 @@ AT_CLEANUP
 AT_SETUP([fshfsmount without arguments])
 AT_SKIP_IF([test -n "${SKIP_TOOLS_TESTS}"])
 AT_CHECK([ath_fn_run_fshfstools_binary fshfsmount > /dev/null 2>&1], [1])
+AT_CLEANUP
+
+AT_SETUP([fshfsmount without mount point])
+AT_SKIP_IF([test -n "${SKIP_TOOLS_TESTS}"])
+AT_CHECK([ath_fn_run_fshfstools_binary fshfsmount nonexistent.hfs > /dev/null 2>&1], [1])
+AT_CLEANUP
+
+AT_SETUP([fshfsmount with options: '-o -v -X' and missing input])
+AT_SKIP_IF([test -n "${SKIP_TOOLS_TESTS}"])
+AT_CHECK([ath_fn_run_fshfstools_binary fshfsmount -o 0 -v -X ro nonexistent.hfs nonexistent_mount_point > /dev/null 2>&1], [1])
+AT_CHECK([ath_fn_run_fshfstools_binary fshfsmount -o bad nonexistent.hfs nonexistent_mount_point > /dev/null 2>&1], [1])
 AT_CLEANUP
 
 RUN_TEST_FSHFSTOOL_AND_COMPARE_STDOUT(

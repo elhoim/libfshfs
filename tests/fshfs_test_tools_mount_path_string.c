@@ -21,6 +21,7 @@
 
 #include <common.h>
 #include <memory.h>
+#include <narrow_string.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -1202,6 +1203,339 @@ on_error:
 	return( 0 );
 }
 
+#if !defined( HAVE_WIDE_SYSTEM_CHARACTER ) && !defined( WINAPI ) && !defined( __MINGW32__ )
+
+/* Tests the mount_path_string_copy_from_file_entry_path function with characters that are escaped
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_tools_mount_path_string_copy_escaped_characters(
+     void )
+{
+	/* "a", U+2028, U+e000, U+fdd0, "\", 0 and "b"
+	 */
+	const char file_entry_path[ 14 ] = {
+		'a', (char) 0xe2, (char) 0x80, (char) 0xa8, (char) 0xee, (char) 0x80, (char) 0x80,
+		(char) 0xef, (char) 0xb7, (char) 0x90, '\\', 0, 'b', 0 };
+	const char *expected_path       = "a\\U00002028\\U0000e000\\U0000fdd0\\\\";
+
+	libcerror_error_t *error        = NULL;
+	system_character_t *path        = NULL;
+	system_character_t *result_path = NULL;
+	size_t path_size                = 0;
+	size_t result_path_size         = 0;
+	uint32_t value_32bit            = 0;
+	int result                      = 0;
+
+	result = mount_path_string_copy_hexadecimal_to_integer_32_bit(
+	          "abcdef",
+	          6,
+	          &value_32bit,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_UINT32(
+	 "value_32bit",
+	 value_32bit,
+	 (uint32_t) 0x00abcdefUL );
+
+	/* The path ends at the first end of string character
+	 */
+	result = mount_path_string_copy_from_file_entry_path(
+	          &path,
+	          &path_size,
+	          file_entry_path,
+	          13,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = narrow_string_compare(
+	          path,
+	          expected_path,
+	          narrow_string_length(
+	           expected_path ) + 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	/* Test an absolute path is required to copy back
+	 */
+	result = mount_path_string_copy_to_file_entry_path(
+	          path,
+	          narrow_string_length(
+	           path ),
+	          &result_path,
+	          &result_path_size,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "result_path",
+	 result_path );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	memory_free(
+	 path );
+
+	path = NULL;
+
+	/* Test an escaped surrogate character
+	 */
+	result = mount_path_string_copy_to_file_entry_path(
+	          "/\\U0000d800",
+	          11,
+	          &result_path,
+	          &result_path_size,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "result_path",
+	 result_path );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( path != NULL )
+	{
+		memory_free(
+		 path );
+	}
+	if( result_path != NULL )
+	{
+		memory_free(
+		 result_path );
+	}
+	return( 0 );
+}
+
+/* Tests the mount_path_string functions with escaped characters and sizes that are not supported
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_tools_mount_path_string_unsupported_values(
+     void )
+{
+	const char *paths[ 9 ] = {
+		"/\\U00002028", "/\\U0000e000", "/\\U0000f8ff", "/\\U0000fdd0", "/\\U0000fffe",
+		"/\\U000f0000", "/\\U000ffffd", "/\\U00100000", "/\\U0010fffd" };
+
+	libcerror_error_t *error    = NULL;
+	char *file_entry_path       = NULL;
+	char *path                  = NULL;
+	size_t file_entry_path_size = 0;
+	size_t path_size            = 0;
+	int result                  = 0;
+	int test_number             = 0;
+
+	/* Each escaped character has to be escaped in the same way again
+	 */
+	for( test_number = 0;
+	     test_number < 9;
+	     test_number++ )
+	{
+		result = mount_path_string_copy_to_file_entry_path(
+		          paths[ test_number ],
+		          11,
+		          &file_entry_path,
+		          &file_entry_path_size,
+		          &error );
+
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		/* Skip the leading separator, which would be escaped as well
+		 */
+		result = mount_path_string_copy_from_file_entry_path(
+		          &path,
+		          &path_size,
+		          &( file_entry_path[ 1 ] ),
+		          narrow_string_length(
+		           &( file_entry_path[ 1 ] ) ),
+		          &error );
+
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = narrow_string_compare(
+		          path,
+		          &( paths[ test_number ][ 1 ] ),
+		          11 );
+
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 0 );
+
+		memory_free(
+		 path );
+
+		path = NULL;
+
+		memory_free(
+		 file_entry_path );
+
+		file_entry_path = NULL;
+	}
+	/* A character that does not need to be escaped is not supported
+	 */
+	result = mount_path_string_copy_to_file_entry_path(
+	          "/\\U00000041",
+	          11,
+	          &file_entry_path,
+	          &file_entry_path_size,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "file_entry_path",
+	 file_entry_path );
+
+	/* Each character can be escaped into 10 characters
+	 */
+	result = mount_path_string_copy_from_file_entry_path(
+	          &path,
+	          &path_size,
+	          "a",
+	          (size_t) SSIZE_MAX / 5,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "path",
+	 path );
+
+	/* Test a path size that exceeds the maximum
+	 */
+	result = mount_path_string_copy_from_file_entry_path(
+	          &path,
+	          &path_size,
+	          "a",
+	          (size_t) SSIZE_MAX,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "path",
+	 path );
+
+	result = mount_path_string_copy_to_file_entry_path(
+	          "/",
+	          (size_t) SSIZE_MAX,
+	          &file_entry_path,
+	          &file_entry_path_size,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "file_entry_path",
+	 file_entry_path );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_entry_path != NULL )
+	{
+		memory_free(
+		 file_entry_path );
+	}
+	if( path != NULL )
+	{
+		memory_free(
+		 path );
+	}
+	return( 0 );
+}
+
+#endif /* !defined( HAVE_WIDE_SYSTEM_CHARACTER ) && !defined( WINAPI ) && !defined( __MINGW32__ ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -1232,6 +1566,18 @@ int main(
 	FSHFS_TEST_RUN(
 	 "mount_path_string_escape_errors",
 	 fshfs_test_tools_mount_path_string_escape_errors );
+
+#if !defined( HAVE_WIDE_SYSTEM_CHARACTER ) && !defined( WINAPI ) && !defined( __MINGW32__ )
+
+	FSHFS_TEST_RUN(
+	 "mount_path_string_copy_escaped_characters",
+	 fshfs_test_tools_mount_path_string_copy_escaped_characters );
+
+	FSHFS_TEST_RUN(
+	 "mount_path_string_unsupported_values",
+	 fshfs_test_tools_mount_path_string_unsupported_values );
+
+#endif
 
 	return( EXIT_SUCCESS );
 

@@ -728,6 +728,75 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libfshfs_attributes_btree_key_read_data function with a size that is out of bounds
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_attributes_btree_key_read_data_out_of_bounds(
+     void )
+{
+	/* A name of 0x8000 characters
+	 */
+	uint8_t data[ 16 ]                         = { 0, 14, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 128, 0, 0, 0 };
+
+	libcerror_error_t *error                   = NULL;
+	libfshfs_attributes_btree_key_t *btree_key = NULL;
+	int result                                 = 0;
+
+	/* Initialize test
+	 */
+	result = libfshfs_attributes_btree_key_initialize(
+	          &btree_key,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_attributes_btree_key_read_data(
+	          btree_key,
+	          data,
+	          16,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_attributes_btree_key_free(
+	          &btree_key,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( btree_key != NULL )
+	{
+		libfshfs_attributes_btree_key_free(
+		 &btree_key,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
 /* The main program
@@ -766,6 +835,10 @@ int main(
 	FSHFS_TEST_RUN(
 	 "libfshfs_attributes_btree_key_compare_name_with_utf16_string",
 	 fshfs_test_attributes_btree_key_compare_name_with_utf16_string );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_attributes_btree_key_read_data_out_of_bounds",
+	 fshfs_test_attributes_btree_key_read_data_out_of_bounds );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 

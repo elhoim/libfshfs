@@ -21,6 +21,7 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -33,6 +34,8 @@
 #include "fshfs_test_memory.h"
 #include "fshfs_test_unused.h"
 
+#include "../libfshfs/libfshfs_libcdata.h"
+#include "../libfshfs/libfshfs_btree_node_descriptor.h"
 #include "../libfshfs/libfshfs_btree_node.h"
 #include "../libfshfs/libfshfs_definitions.h"
 
@@ -868,7 +871,393 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libfshfs_btree_node functions with missing values
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_btree_node_missing_values(
+     void )
+{
+	libcerror_error_t *error          = NULL;
+	libfshfs_btree_node_t *btree_node = NULL;
+	const uint8_t *record_data        = NULL;
+	size_t record_data_size           = 0;
+	uint8_t node_type                 = 0;
+	int entry_index                   = 0;
+	int result                        = 0;
+
+	/* Initialize test
+	 */
+	result = libfshfs_btree_node_initialize(
+	          &btree_node,
+	          32,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libcdata_array_append_entry(
+	          btree_node->records_array,
+	          &entry_index,
+	          NULL,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test a missing node record
+	 */
+	result = libfshfs_btree_node_get_record_data_by_index(
+	          btree_node,
+	          0,
+	          &record_data,
+	          &record_data_size,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "record_data",
+	 record_data );
+
+	result = libfshfs_btree_node_descriptor_free(
+	          &( btree_node->descriptor ),
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test a node without a node descriptor
+	 */
+	result = libfshfs_btree_node_is_branch_node(
+	          btree_node,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_btree_node_is_leaf_node(
+	          btree_node,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_btree_node_get_node_type(
+	          btree_node,
+	          &node_type,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_btree_node_free(
+	          &btree_node,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( btree_node != NULL )
+	{
+		libfshfs_btree_node_free(
+		 &btree_node,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libfshfs_btree_node_read_data function with a level that is out of bounds
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_btree_node_read_data_invalid_level(
+     void )
+{
+	/* A node descriptor with a level of 9
+	 */
+	uint8_t data[ 32 ]                = { 0, 0, 0, 0, 0, 0, 0, 0, 0x00, 9 };
+
+	libcerror_error_t *error          = NULL;
+	libfshfs_btree_node_t *btree_node = NULL;
+	int result                        = 0;
+
+	/* Initialize test
+	 */
+	result = libfshfs_btree_node_initialize(
+	          &btree_node,
+	          32,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_btree_node_read_data(
+	          btree_node,
+	          data,
+	          32,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_btree_node_free(
+	          &btree_node,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( btree_node != NULL )
+	{
+		libfshfs_btree_node_free(
+		 &btree_node,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
+
+#if defined( HAVE_FSHFS_TEST_MEMORY ) && defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT )
+
+/* Tests the libfshfs_btree_node_read_data function with failing memory functions
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_btree_node_read_data_failing_memory(
+     void )
+{
+	const uint8_t *data_sets[ 2 ];
+	uint8_t many_records_data[ 256 ];
+	size_t data_sizes[ 2 ];
+	int expected_number_of_records[ 2 ];
+	int *fault_counters[ 4 ];
+
+	libcerror_error_t *error          = NULL;
+	libfshfs_btree_node_t *btree_node = NULL;
+	int attempt                       = 0;
+	int data_index                    = 0;
+	int fault_index                   = 0;
+	int fault_was_used                = 0;
+	int number_of_records             = 0;
+	int record_index                  = 0;
+	int result                        = 0;
+	void *memset_result               = NULL;
+
+	data_sets[ 0 ]  = fshfs_test_btree_node_leaf_data;
+	data_sizes[ 0 ] = 32;
+
+	expected_number_of_records[ 0 ] = 2;
+
+	data_sets[ 1 ]  = many_records_data;
+	data_sizes[ 1 ] = 256;
+
+	expected_number_of_records[ 1 ] = 40;
+
+	/* A leaf node with 40 records of 2 bytes, which requires the records array to grow
+	 */
+	memset_result = memory_set(
+	                 many_records_data,
+	                 0,
+	                 256 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	many_records_data[ 8 ]  = 0xff;
+	many_records_data[ 9 ]  = 1;
+	many_records_data[ 11 ] = 40;
+
+	for( record_index = 0;
+	     record_index <= 40;
+	     record_index++ )
+	{
+		many_records_data[ 255 - ( record_index * 2 ) ] = (uint8_t) ( 14 + ( record_index * 2 ) );
+	}
+	fault_counters[ 0 ] = &fshfs_test_malloc_attempts_before_fail;
+	fault_counters[ 1 ] = &fshfs_test_memcpy_attempts_before_fail;
+	fault_counters[ 2 ] = &fshfs_test_memset_attempts_before_fail;
+	fault_counters[ 3 ] = &fshfs_test_realloc_attempts_before_fail;
+
+	for( data_index = 0;
+	     data_index < 2;
+	     data_index++ )
+	{
+		for( fault_index = 0;
+		     fault_index < 4;
+		     fault_index++ )
+		{
+			attempt = 0;
+
+			do
+			{
+				result = libfshfs_btree_node_initialize(
+				          &btree_node,
+				          512,
+				          &error );
+
+				FSHFS_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				*( fault_counters[ fault_index ] ) = attempt;
+
+				result = libfshfs_btree_node_read_data(
+				          btree_node,
+				          data_sets[ data_index ],
+				          data_sizes[ data_index ],
+				          &error );
+
+				fault_was_used = ( *( fault_counters[ fault_index ] ) == -1 );
+
+				*( fault_counters[ fault_index ] ) = -1;
+
+				if( fault_was_used != 0 )
+				{
+					FSHFS_TEST_ASSERT_EQUAL_INT(
+					 "result",
+					 result,
+					 -1 );
+
+					FSHFS_TEST_ASSERT_IS_NOT_NULL(
+					 "error",
+					 error );
+
+					libcerror_error_free(
+					 &error );
+				}
+				else
+				{
+					FSHFS_TEST_ASSERT_EQUAL_INT(
+					 "result",
+					 result,
+					 1 );
+
+					FSHFS_TEST_ASSERT_IS_NULL(
+					 "error",
+					 error );
+
+					result = libcdata_array_get_number_of_entries(
+					          btree_node->records_array,
+					          &number_of_records,
+					          &error );
+
+					FSHFS_TEST_ASSERT_EQUAL_INT(
+					 "result",
+					 result,
+					 1 );
+
+					FSHFS_TEST_ASSERT_EQUAL_INT(
+					 "number_of_records",
+					 number_of_records,
+					 expected_number_of_records[ data_index ] );
+				}
+				result = libfshfs_btree_node_free(
+				          &btree_node,
+				          &error );
+
+				FSHFS_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				attempt++;
+			}
+			while( fault_was_used != 0 );
+		}
+	}
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( btree_node != NULL )
+	{
+		libfshfs_btree_node_free(
+		 &btree_node,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( HAVE_FSHFS_TEST_MEMORY ) && defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
 /* The main program
  */
@@ -899,7 +1288,23 @@ int main(
 	 "libfshfs_btree_node_read_data",
 	 fshfs_test_btree_node_read_data );
 
+	FSHFS_TEST_RUN(
+	 "libfshfs_btree_node_missing_values",
+	 fshfs_test_btree_node_missing_values );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_btree_node_read_data_invalid_level",
+	 fshfs_test_btree_node_read_data_invalid_level );
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
+
+#if defined( HAVE_FSHFS_TEST_MEMORY ) && defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT )
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_btree_node_read_data_failing_memory",
+	 fshfs_test_btree_node_read_data_failing_memory );
+
+#endif
 
 	return( EXIT_SUCCESS );
 

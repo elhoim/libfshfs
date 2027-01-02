@@ -674,6 +674,92 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libfshfs_thread_record_read_data function without data and with data of 1 byte
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_thread_record_read_data_invalid_data(
+     void )
+{
+	uint8_t data[ 1 ]                       = { 0 };
+
+	libcerror_error_t *error                = NULL;
+	libfshfs_thread_record_t *thread_record = NULL;
+	int result                              = 0;
+
+	/* Initialize test
+	 */
+	result = libfshfs_thread_record_initialize(
+	          &thread_record,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_thread_record_read_data(
+	          thread_record,
+	          NULL,
+	          42,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_thread_record_read_data(
+	          thread_record,
+	          data,
+	          1,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_thread_record_free(
+	          &thread_record,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( thread_record != NULL )
+	{
+		libfshfs_thread_record_free(
+		 &thread_record,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
 /* The main program
@@ -704,6 +790,10 @@ int main(
 	FSHFS_TEST_RUN(
 	 "libfshfs_thread_record_read_data",
 	 fshfs_test_thread_record_read_data );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_thread_record_read_data_invalid_data",
+	 fshfs_test_thread_record_read_data_invalid_data );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 

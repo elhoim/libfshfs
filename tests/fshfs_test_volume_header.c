@@ -734,6 +734,114 @@ on_error:
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
+#if defined( HAVE_FSHFS_TEST_MEMORY ) && defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT )
+
+/* Tests the libfshfs_volume_header_read_data function with failing memory functions
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_volume_header_read_data_failing_memory(
+     void )
+{
+	int *fault_counters[ 4 ];
+
+	libcerror_error_t *error                = NULL;
+	libfshfs_volume_header_t *volume_header = NULL;
+	int attempt                             = 0;
+	int fault_index                         = 0;
+	int fault_was_used                      = 0;
+	int result                              = 0;
+
+	fault_counters[ 0 ] = &fshfs_test_malloc_attempts_before_fail;
+	fault_counters[ 1 ] = &fshfs_test_memcpy_attempts_before_fail;
+	fault_counters[ 2 ] = &fshfs_test_memset_attempts_before_fail;
+	fault_counters[ 3 ] = &fshfs_test_realloc_attempts_before_fail;
+
+	for( fault_index = 0;
+	     fault_index < 4;
+	     fault_index++ )
+	{
+		attempt = 0;
+
+		do
+		{
+			result = libfshfs_volume_header_initialize(
+			          &volume_header,
+			          &error );
+
+			FSHFS_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			*( fault_counters[ fault_index ] ) = attempt;
+
+			result = libfshfs_volume_header_read_data(
+			          volume_header,
+			          fshfs_test_volume_header_data1,
+			          1024,
+			          &error );
+
+			fault_was_used = ( *( fault_counters[ fault_index ] ) == -1 );
+
+			*( fault_counters[ fault_index ] ) = -1;
+
+			if( fault_was_used != 0 )
+			{
+				FSHFS_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 -1 );
+
+				FSHFS_TEST_ASSERT_IS_NOT_NULL(
+				 "error",
+				 error );
+
+				libcerror_error_free(
+				 &error );
+			}
+			else
+			{
+				FSHFS_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				FSHFS_TEST_ASSERT_IS_NULL(
+				 "error",
+				 error );
+			}
+			result = libfshfs_volume_header_free(
+			          &volume_header,
+			          &error );
+
+			FSHFS_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			attempt++;
+		}
+		while( fault_was_used != 0 );
+	}
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( volume_header != NULL )
+	{
+		libfshfs_volume_header_free(
+		 &volume_header,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( HAVE_FSHFS_TEST_MEMORY ) && defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -768,6 +876,14 @@ int main(
 	 fshfs_test_volume_header_read_file_io_handle );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
+
+#if defined( HAVE_FSHFS_TEST_MEMORY ) && defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT )
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_volume_header_read_data_failing_memory",
+	 fshfs_test_volume_header_read_data_failing_memory );
+
+#endif
 
 	return( EXIT_SUCCESS );
 

@@ -990,6 +990,186 @@ int fshfs_test_data_build_synthetic_hfsplus(
 	return( 1 );
 }
 
+/* Retrieves the offset of the data of a record, after its key, in the catalog leaf node in block 3
+ * Returns the offset relative to the start of the image
+ */
+size_t fshfs_test_data_get_catalog_record_data_offset(
+        const uint8_t *image,
+        int record_index )
+{
+	size_t offset        = 0;
+	size_t record_offset = 3 * 4096;
+
+	/* The record offsets are stored in reverse order at the end of the node
+	 */
+	offset = record_offset + 4096 - ( 2 * ( (size_t) record_index + 1 ) );
+
+	record_offset += ( (size_t) image[ offset ] << 8 ) | image[ offset + 1 ];
+
+	/* The record starts with the size of the key
+	 */
+	record_offset += 2 + ( ( (size_t) image[ record_offset ] << 8 ) | image[ record_offset + 1 ] );
+
+	return( record_offset );
+}
+
+/* Builds a B-tree node with 1 or 2 records
+ * The node is as small as possible, since the last record extends to the record offsets
+ * Returns 1 if successful or -1 on error
+ */
+int fshfs_test_data_build_btree_node(
+     uint8_t *data,
+     size_t data_size,
+     uint8_t node_type,
+     const uint8_t *first_record,
+     size_t first_record_size,
+     const uint8_t *second_record,
+     size_t second_record_size,
+     size_t *node_size )
+{
+	size_t record_offset       = 14;
+	size_t safe_node_size      = 0;
+	uint16_t number_of_records = 1;
+
+	safe_node_size = 14 + first_record_size + 4;
+
+	if( second_record != NULL )
+	{
+		number_of_records = 2;
+		safe_node_size   += second_record_size + 2;
+	}
+	if( safe_node_size > data_size )
+	{
+		return( -1 );
+	}
+	if( memory_set(
+	     data,
+	     0,
+	     data_size ) == NULL )
+	{
+		return( -1 );
+	}
+	data[ 8 ] = node_type;
+
+	/* A leaf node has level 1
+	 */
+	data[ 9 ] = ( node_type == 0xff ) ? 1 : 2;
+
+	fshfs_test_data_write_uint16_be(
+	 &( data[ 10 ] ),
+	 number_of_records );
+
+	fshfs_test_data_write_uint16_be(
+	 &( data[ safe_node_size - 2 ] ),
+	 (uint16_t) record_offset );
+
+	if( memory_copy(
+	     &( data[ record_offset ] ),
+	     first_record,
+	     first_record_size ) == NULL )
+	{
+		return( -1 );
+	}
+	record_offset += first_record_size;
+
+	fshfs_test_data_write_uint16_be(
+	 &( data[ safe_node_size - 4 ] ),
+	 (uint16_t) record_offset );
+
+	if( second_record != NULL )
+	{
+		if( memory_copy(
+		     &( data[ record_offset ] ),
+		     second_record,
+		     second_record_size ) == NULL )
+		{
+			return( -1 );
+		}
+		record_offset += second_record_size;
+
+		fshfs_test_data_write_uint16_be(
+		 &( data[ safe_node_size - 6 ] ),
+		 (uint16_t) record_offset );
+	}
+	*node_size = safe_node_size;
+
+	return( 1 );
+}
+
+/* Writes data to a file
+ * Returns 1 if successful or -1 on error
+ */
+int fshfs_test_data_write_file(
+     const system_character_t *filename,
+     const uint8_t *data,
+     size_t data_size,
+     libcerror_error_t **error )
+{
+	FILE *file_stream     = NULL;
+	static char *function = "fshfs_test_data_write_file";
+	size_t write_count    = 0;
+
+#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
+	file_stream = file_stream_open_wide(
+	               filename,
+	               L"wb" );
+#else
+	file_stream = file_stream_open(
+	               filename,
+	               "wb" );
+#endif
+	if( file_stream == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_IO,
+		 LIBCERROR_IO_ERROR_OPEN_FAILED,
+		 "%s: unable to open file.",
+		 function );
+
+		goto on_error;
+	}
+	write_count = file_stream_write(
+	               file_stream,
+	               data,
+	               data_size );
+
+	if( write_count != data_size )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_IO,
+		 LIBCERROR_IO_ERROR_WRITE_FAILED,
+		 "%s: unable to write data.",
+		 function );
+
+		goto on_error;
+	}
+	if( file_stream_close(
+	     file_stream ) != 0 )
+	{
+		file_stream = NULL;
+
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_IO,
+		 LIBCERROR_IO_ERROR_CLOSE_FAILED,
+		 "%s: unable to close file.",
+		 function );
+
+		goto on_error;
+	}
+	return( 1 );
+
+on_error:
+	if( file_stream != NULL )
+	{
+		file_stream_close(
+		 file_stream );
+	}
+	return( -1 );
+}
+
 /* Writes a synthetic HFS+ volume image to a file
  * Returns 1 if successful or -1 on error
  */
@@ -997,10 +1177,8 @@ int fshfs_test_data_write_synthetic_hfsplus_file(
      const system_character_t *filename,
      libcerror_error_t **error )
 {
-	FILE *file_stream     = NULL;
 	static char *function = "fshfs_test_data_write_synthetic_hfsplus_file";
 	uint8_t *image        = NULL;
-	size_t write_count    = 0;
 
 	if( filename == NULL )
 	{
@@ -1040,69 +1218,27 @@ int fshfs_test_data_write_synthetic_hfsplus_file(
 
 		goto on_error;
 	}
-#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
-	file_stream = file_stream_open_wide(
-	               filename,
-	               L"wb" );
-#else
-	file_stream = file_stream_open(
-	               filename,
-	               "wb" );
-#endif
-	if( file_stream == NULL )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_IO,
-		 LIBCERROR_IO_ERROR_OPEN_FAILED,
-		 "%s: unable to open file.",
-		 function );
-
-		goto on_error;
-	}
-	write_count = file_stream_write(
-	               file_stream,
-	               image,
-	               FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE );
-
-	if( write_count != (size_t) FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE )
+	if( fshfs_test_data_write_file(
+	     filename,
+	     image,
+	     FSHFS_TEST_DATA_SYNTHETIC_HFSPLUS_IMAGE_SIZE,
+	     error ) != 1 )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_IO,
 		 LIBCERROR_IO_ERROR_WRITE_FAILED,
-		 "%s: unable to write image data.",
+		 "%s: unable to write image to file.",
 		 function );
 
 		goto on_error;
 	}
-	if( file_stream_close(
-	     file_stream ) != 0 )
-	{
-		file_stream = NULL;
-
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_IO,
-		 LIBCERROR_IO_ERROR_CLOSE_FAILED,
-		 "%s: unable to close file.",
-		 function );
-
-		goto on_error;
-	}
-	file_stream = NULL;
-
 	memory_free(
 	 image );
 
 	return( 1 );
 
 on_error:
-	if( file_stream != NULL )
-	{
-		file_stream_close(
-		 file_stream );
-	}
 	if( image != NULL )
 	{
 		memory_free(

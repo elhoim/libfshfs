@@ -28,6 +28,7 @@
 #include <stdlib.h>
 #endif
 
+#include "fshfs_test_data.h"
 #include "fshfs_test_functions.h"
 #include "fshfs_test_libbfio.h"
 #include "fshfs_test_libcerror.h"
@@ -42,6 +43,7 @@
 #include "../libfshfs/libfshfs_btree_file.h"
 #include "../libfshfs/libfshfs_btree_node.h"
 #include "../libfshfs/libfshfs_btree_node_cache.h"
+#include "../libfshfs/libfshfs_btree_node_descriptor.h"
 #include "../libfshfs/libfshfs_definitions.h"
 #include "../libfshfs/libfshfs_extent.h"
 #include "../libfshfs/libfshfs_fork_descriptor.h"
@@ -2740,6 +2742,532 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libfshfs_attributes_btree_file functions with invalid node and key values
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_attributes_btree_file_invalid_node_values(
+     void )
+{
+	libcdata_array_t *attributes              = NULL;
+	libcerror_error_t *error                  = NULL;
+	libfshfs_btree_file_t *btree_file         = NULL;
+	libfshfs_btree_node_t *node               = NULL;
+	libfshfs_attributes_btree_key_t *node_key = NULL;
+	uint32_t sub_node_number                  = 0;
+	int result                                = 0;
+
+	/* Initialize test
+	 */
+	result = libfshfs_btree_file_initialize(
+	          &btree_file,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_btree_node_initialize(
+	          &node,
+	          512,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_attributes_btree_key_initialize(
+	          &node_key,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libcdata_array_initialize(
+	          &attributes,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test a node key without record data
+	 */
+	result = libfshfs_attributes_btree_file_get_sub_node_number_from_key(
+	          node_key,
+	          &sub_node_number,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test a missing output argument
+	 */
+	result = libfshfs_attributes_btree_file_get_attribute_from_record_data(
+	          btree_file,
+	          node_key,
+	          NULL,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test a node without a node descriptor
+	 */
+	result = libfshfs_btree_node_descriptor_free(
+	          &( node->descriptor ),
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_attributes_btree_file_get_attributes_from_leaf_node(
+	          btree_file,
+	          node,
+	          16,
+	          attributes,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_attributes_btree_file_get_attributes_from_branch_node(
+	          btree_file,
+	          NULL,
+	          NULL,
+	          node,
+	          16,
+	          attributes,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libcdata_array_free(
+	          &attributes,
+	          NULL,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_attributes_btree_key_free(
+	          &node_key,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_btree_node_free(
+	          &node,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_btree_file_free(
+	          &btree_file,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( attributes != NULL )
+	{
+		libcdata_array_free(
+		 &attributes,
+		 NULL,
+		 NULL );
+	}
+	if( node_key != NULL )
+	{
+		libfshfs_attributes_btree_key_free(
+		 &node_key,
+		 NULL );
+	}
+	if( node != NULL )
+	{
+		libfshfs_btree_node_free(
+		 &node,
+		 NULL );
+	}
+	if( btree_file != NULL )
+	{
+		libfshfs_btree_file_free(
+		 &btree_file,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libfshfs_attributes_btree_file functions with damaged records
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_attributes_btree_file_damaged_records(
+     void )
+{
+	/* A key with a size that exceeds the record
+	 */
+	uint8_t bad_record[ 4 ] = {
+		0x00, 0xff, 0x00, 0x00 };
+	/* An index record that refers to sub node 99
+	 */
+	uint8_t index_record[ 20 ] = {
+		0x00, 0x0e, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x61,
+		0x00, 0x00, 0x00, 0x63 };
+	/* A key without record data
+	 */
+	uint8_t key_only_record[ 16 ] = {
+		0x00, 0x0e, 0x00, 0x00, 0x00, 0x00, 0x00, 0x63, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x61 };
+	/* A truncated attribute record
+	 */
+	uint8_t short_record[ 20 ] = {
+		0x00, 0x0e, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x61,
+		0x00, 0x00, 0x00, 0x10 };
+	/* An inline attribute record
+	 */
+	uint8_t leaf_record[ 34 ] = {
+		0x00, 0x0e, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x61,
+		0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02,
+		0x76, 0x77 };
+
+	struct
+	{
+		uint8_t node_type;
+		const uint8_t *first_record;
+		size_t first_record_size;
+		const uint8_t *second_record;
+		size_t second_record_size;
+		int use_array;
+
+	} test_values[ 7 ] = {
+		/* A leaf node with a damaged key
+		 */
+		{ 0xff, bad_record, 4, NULL, 0, 1 },
+		/* A leaf node with a truncated record
+		 */
+		{ 0xff, short_record, 20, NULL, 0, 1 },
+		/* A leaf node and a missing array to append to
+		 */
+		{ 0xff, leaf_record, 34, NULL, 0, 0 },
+		/* A branch node with a damaged first key
+		 */
+		{ 0x00, bad_record, 4, NULL, 0, 1 },
+		/* A branch node with a damaged second key
+		 */
+		{ 0x00, index_record, 20, bad_record, 4, 1 },
+		/* A branch node with a key without a sub node number
+		 */
+		{ 0x00, key_only_record, 16, NULL, 0, 1 },
+		/* A branch node with a sub node that cannot be read
+		 */
+		{ 0x00, index_record, 20, NULL, 0, 1 }
+	};
+	uint8_t data[ 128 ];
+
+	libcdata_array_t *attributes      = NULL;
+	libcerror_error_t *error          = NULL;
+	libfshfs_btree_file_t *btree_file = NULL;
+	libfshfs_btree_node_t *node       = NULL;
+	size_t node_size                  = 0;
+	int result                        = 0;
+	int test_number                   = 0;
+
+	/* Initialize test
+	 */
+	result = libfshfs_btree_file_initialize(
+	          &btree_file,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libcdata_array_initialize(
+	          &attributes,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	for( test_number = 0;
+	     test_number < 7;
+	     test_number++ )
+	{
+		result = fshfs_test_data_build_btree_node(
+		          data,
+		          128,
+		          test_values[ test_number ].node_type,
+		          test_values[ test_number ].first_record,
+		          test_values[ test_number ].first_record_size,
+		          test_values[ test_number ].second_record,
+		          test_values[ test_number ].second_record_size,
+		          &node_size );
+
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libfshfs_btree_node_initialize(
+		          &node,
+		          node_size,
+		          &error );
+
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libfshfs_btree_node_read_data(
+		          node,
+		          data,
+		          node_size,
+		          &error );
+
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		if( test_values[ test_number ].node_type == 0xff )
+		{
+			result = libfshfs_attributes_btree_file_get_attributes_from_leaf_node(
+			          btree_file,
+			          node,
+			          16,
+			          ( test_values[ test_number ].use_array != 0 ) ? attributes : NULL,
+			          &error );
+		}
+		else
+		{
+			result = libfshfs_attributes_btree_file_get_attributes_from_branch_node(
+			          btree_file,
+			          NULL,
+			          NULL,
+			          node,
+			          16,
+			          attributes,
+			          0,
+			          &error );
+		}
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSHFS_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		result = libfshfs_btree_node_free(
+		          &node,
+		          &error );
+
+		FSHFS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+	result = libcdata_array_free(
+	          &attributes,
+	          NULL,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_btree_file_free(
+	          &btree_file,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( btree_file != NULL )
+	{
+		libfshfs_btree_file_free(
+		 &btree_file,
+		 NULL );
+	}
+	if( node != NULL )
+	{
+		libfshfs_btree_node_free(
+		 &node,
+		 NULL );
+	}
+	if( attributes != NULL )
+	{
+		libcdata_array_free(
+		 &attributes,
+		 NULL,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libfshfs_attributes_btree_file_get_key_from_node_by_index function with a missing node record
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_attributes_btree_file_missing_node_record(
+     void )
+{
+	libcerror_error_t *error                  = NULL;
+	libfshfs_btree_node_t *node               = NULL;
+	libfshfs_attributes_btree_key_t *node_key = NULL;
+	int entry_index                           = 0;
+	int result                                = 0;
+
+	/* Initialize test
+	 */
+	result = libfshfs_btree_node_initialize(
+	          &node,
+	          512,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libcdata_array_append_entry(
+	          node->records_array,
+	          &entry_index,
+	          NULL,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_attributes_btree_file_get_key_from_node_by_index(
+	          node,
+	          0,
+	          &node_key,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FSHFS_TEST_ASSERT_IS_NULL(
+	 "node_key",
+	 node_key );
+
+	result = libfshfs_btree_node_free(
+	          &node,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( node != NULL )
+	{
+		libfshfs_btree_node_free(
+		 &node,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
 /* The main program
@@ -2778,6 +3306,18 @@ int main(
 	FSHFS_TEST_RUN(
 	 "libfshfs_attributes_btree_file_get_attributes",
 	 fshfs_test_attributes_btree_file_get_attributes );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_attributes_btree_file_invalid_node_values",
+	 fshfs_test_attributes_btree_file_invalid_node_values );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_attributes_btree_file_damaged_records",
+	 fshfs_test_attributes_btree_file_damaged_records );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_attributes_btree_file_missing_node_record",
+	 fshfs_test_attributes_btree_file_missing_node_record );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 

@@ -21,6 +21,7 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -1763,6 +1764,805 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libfshfs_name functions with special characters and unsupported names
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_name_special_characters(
+     void )
+{
+	/* UTF-16 big-endian encoded name "a/" followed by U+0, which represents "a:" followed by U+2400
+	 */
+	uint8_t name[ 6 ]                   = { 0x00, 'a', 0x00, '/', 0x00, 0x00 };
+	uint8_t high_surrogate_name[ 2 ]    = { 0xd8, 0x00 };
+	uint8_t expected_utf8_string[ 6 ]   = { 'a', ':', 0xe2, 0x90, 0x80, 0x00 };
+	uint16_t expected_utf16_string[ 4 ] = { 'a', ':', 0x2400, 0x0000 };
+	uint8_t utf8_string[ 8 ]            = { 0 };
+	uint16_t utf16_string[ 8 ]          = { 0 };
+
+	libcerror_error_t *error            = NULL;
+	size_t string_size                  = 0;
+	uint32_t name_hash                  = 0;
+	uint32_t string_hash                = 0;
+	int result                          = 0;
+
+	/* Test that "/" is read as ":" and U+0 as U+2400
+	 */
+	result = libfshfs_name_get_utf8_string_size(
+	          name,
+	          6,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          &string_size,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_SIZE(
+	 "string_size",
+	 string_size,
+	 (size_t) 6 );
+
+	result = libfshfs_name_get_utf8_string(
+	          name,
+	          6,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf8_string,
+	          8,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = memory_compare(
+	          utf8_string,
+	          expected_utf8_string,
+	          6 );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = libfshfs_name_get_utf16_string_size(
+	          name,
+	          6,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          &string_size,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_SIZE(
+	 "string_size",
+	 string_size,
+	 (size_t) 4 );
+
+	result = libfshfs_name_get_utf16_string(
+	          name,
+	          6,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf16_string,
+	          8,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = memory_compare(
+	          utf16_string,
+	          expected_utf16_string,
+	          sizeof( uint16_t ) * 4 );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = libfshfs_name_compare_with_utf8_string(
+	          name,
+	          6,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          expected_utf8_string,
+	          5,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_EQUAL );
+
+	result = libfshfs_name_compare_with_utf16_string(
+	          name,
+	          6,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          expected_utf16_string,
+	          3,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_EQUAL );
+
+	result = libfshfs_name_calculate_hash(
+	          name,
+	          6,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          0,
+	          &name_hash,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfshfs_name_calculate_hash_utf8_string(
+	          expected_utf8_string,
+	          6,
+	          0,
+	          &string_hash,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_UINT32(
+	 "string_hash",
+	 string_hash,
+	 name_hash );
+
+	result = libfshfs_name_calculate_hash_utf16_string(
+	          expected_utf16_string,
+	          4,
+	          0,
+	          &string_hash,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_UINT32(
+	 "string_hash",
+	 string_hash,
+	 name_hash );
+
+	/* Test an empty name
+	 */
+	result = libfshfs_name_get_utf8_string_size(
+	          name,
+	          0,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          &string_size,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_SIZE(
+	 "string_size",
+	 string_size,
+	 (size_t) 1 );
+
+	result = libfshfs_name_get_utf16_string_size(
+	          name,
+	          0,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          &string_size,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSHFS_TEST_ASSERT_EQUAL_SIZE(
+	 "string_size",
+	 string_size,
+	 (size_t) 1 );
+
+	/* Test a name size that is not a multitude of 2
+	 */
+	result = libfshfs_name_get_utf8_string_size(
+	          name,
+	          5,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          &string_size,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_name_get_utf8_string(
+	          name,
+	          5,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf8_string,
+	          8,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_name_get_utf16_string_size(
+	          name,
+	          5,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          &string_size,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_name_get_utf16_string(
+	          name,
+	          5,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf16_string,
+	          8,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test a string that is too small
+	 */
+	result = libfshfs_name_get_utf8_string(
+	          name,
+	          6,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf8_string,
+	          2,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_name_get_utf16_string(
+	          name,
+	          6,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf16_string,
+	          2,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test a name that ends with a high surrogate
+	 */
+	result = libfshfs_name_compare(
+	          high_surrogate_name,
+	          2,
+	          name,
+	          6,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_name_compare(
+	          name,
+	          6,
+	          high_surrogate_name,
+	          2,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_name_get_utf8_string_size(
+	          high_surrogate_name,
+	          2,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          &string_size,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_name_get_utf16_string_size(
+	          high_surrogate_name,
+	          2,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          &string_size,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_name_get_utf8_string(
+	          high_surrogate_name,
+	          2,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf8_string,
+	          8,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_name_get_utf16_string(
+	          high_surrogate_name,
+	          2,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf16_string,
+	          8,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_name_compare_with_utf8_string(
+	          high_surrogate_name,
+	          2,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          expected_utf8_string,
+	          5,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_name_compare_with_utf16_string(
+	          high_surrogate_name,
+	          2,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          expected_utf16_string,
+	          3,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_name_calculate_hash(
+	          high_surrogate_name,
+	          2,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          0,
+	          &name_hash,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libfshfs_name functions with a single byte codepage and strings that are too small
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_name_single_byte_codepage(
+     void )
+{
+	uint8_t name[ 4 ]          = { 0x00, 'a', 0x00, 'b' };
+	uint8_t ascii_name[ 2 ]    = { 'a', 'b' };
+	uint8_t utf8_name[ 2 ]     = { 'a', 'b' };
+	uint16_t utf16_name[ 2 ]   = { 'a', 'b' };
+	uint8_t utf8_string[ 8 ]   = { 0 };
+	uint16_t utf16_string[ 8 ] = { 0 };
+
+	libcerror_error_t *error   = NULL;
+	int result                 = 0;
+
+	/* Test a string without space for the end of string character
+	 */
+	result = libfshfs_name_get_utf8_string(
+	          name,
+	          4,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf8_string,
+	          2,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_name_get_utf16_string(
+	          name,
+	          4,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf16_string,
+	          2,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test names in a single byte codepage
+	 */
+	result = libfshfs_name_compare(
+	          ascii_name,
+	          2,
+	          ascii_name,
+	          2,
+	          LIBUNA_CODEPAGE_ASCII,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_EQUAL );
+
+	result = libfshfs_name_compare_with_utf8_string(
+	          ascii_name,
+	          2,
+	          LIBUNA_CODEPAGE_ASCII,
+	          utf8_name,
+	          2,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_EQUAL );
+
+	result = libfshfs_name_compare_with_utf16_string(
+	          ascii_name,
+	          2,
+	          LIBUNA_CODEPAGE_ASCII,
+	          utf16_name,
+	          2,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBUNA_COMPARE_EQUAL );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libfshfs_name compare functions with an unsupported codepage
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_name_unsupported_codepage(
+     void )
+{
+	uint8_t name[ 2 ]        = { 'a', 'b' };
+	uint8_t utf8_name[ 2 ]   = { 'a', 'b' };
+	uint16_t utf16_name[ 2 ] = { 'a', 'b' };
+
+	libcerror_error_t *error = NULL;
+	int result               = 0;
+
+	/* The value 1 is not a codepage that is supported
+	 */
+	result = libfshfs_name_compare(
+	          name,
+	          2,
+	          name,
+	          2,
+	          1,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_name_compare_with_utf8_string(
+	          name,
+	          2,
+	          1,
+	          utf8_name,
+	          2,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_name_compare_with_utf16_string(
+	          name,
+	          2,
+	          1,
+	          utf16_name,
+	          2,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libfshfs_name compare functions with strings that are not valid Unicode
+ * Returns 1 if successful or 0 if not
+ */
+int fshfs_test_name_compare_invalid_strings(
+     void )
+{
+	uint8_t name[ 4 ]          = { 0x00, 'a', 0x00, 'b' };
+	uint8_t utf8_string[ 2 ]   = { 0xc0, 0x00 };
+	uint16_t utf16_string[ 1 ] = { 0xd800 };
+
+	libcerror_error_t *error   = NULL;
+	int result                 = 0;
+
+	result = libfshfs_name_compare_with_utf8_string(
+	          name,
+	          4,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf8_string,
+	          2,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfshfs_name_compare_with_utf16_string(
+	          name,
+	          4,
+	          LIBUNA_CODEPAGE_UTF16_BIG_ENDIAN,
+	          utf16_string,
+	          1,
+	          0,
+	          &error );
+
+	FSHFS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSHFS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
 /* The main program
@@ -1829,6 +2629,22 @@ int main(
 	FSHFS_TEST_RUN(
 	 "libfshfs_name_calculate_hash_utf16_string",
 	 fshfs_test_name_calculate_hash_utf16_string );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_name_special_characters",
+	 fshfs_test_name_special_characters );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_name_single_byte_codepage",
+	 fshfs_test_name_single_byte_codepage );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_name_unsupported_codepage",
+	 fshfs_test_name_unsupported_codepage );
+
+	FSHFS_TEST_RUN(
+	 "libfshfs_name_compare_invalid_strings",
+	 fshfs_test_name_compare_invalid_strings );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSHFS_DLL_IMPORT ) */
 
